@@ -62,6 +62,9 @@
     .box { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: #f8fafc; margin-bottom: 14px; }
     .checkbox-group { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
     .checkbox-group label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 600; font-size: 13px; }
+    .gt-grade-box { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
+    .gt-grade-item { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid var(--border); padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .gt-grade-item select { width: auto; padding: 3px 6px; font-size: 12px; }
     table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 7px 9px; text-align: left; }
     th { background: #f1f5f9; font-weight: 700; }
@@ -119,7 +122,7 @@
   <header class="no-print">
     <div>
       <h1>QUẢN LÝ PHÂN CÔNG COI THI (OFFLINE)</h1>
-      <p>Chỉ phân công GV có dấu (X / x) ở từng buổi • Tránh trùng phòng con, trùng cặp &amp; phòng cũ • Xuất biên bản</p>
+      <p>Chỉ phân công GV có dấu (X / x) ở từng buổi • Chọn số GT riêng từng khối • Tránh trùng phòng con, trùng cặp &amp; vị trí cũ</p>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button class="btn btn-outline" onclick="exportBackup()">Xuất file sao lưu (.json)</button>
@@ -182,10 +185,11 @@
           <input type="text" id="sDuration" placeholder="60 PHÚT" oninput="updateCurrentSession()" />
         </div>
         <div class="field">
-          <label>Số GT / phòng</label>
-          <select id="sGtCount" onchange="updateCurrentSession(); renderAssignTable();">
-            <option value="1">1 Giám thị</option>
-            <option value="2">2 Giám thị</option>
+          <label>Đặt nhanh Số GT / phòng</label>
+          <select id="sGtCount" onchange="setAllGradesGtCount(this.value)">
+            <option value="1">1 Giám thị (tất cả khối)</option>
+            <option value="2">2 Giám thị (tất cả khối)</option>
+            <option value="custom">Tùy chỉnh riêng từng khối</option>
           </select>
         </div>
         <div class="field">
@@ -209,6 +213,8 @@
         </div>
       </div>
 
+      <div class="gt-grade-box" id="sGtByGradeBox"></div>
+
       <div id="presenceBox" style="display:none; margin-top:10px; border-top:1px dashed var(--border); padding-top:10px;">
         <div style="display:flex; gap:8px; margin-bottom:8px; align-items:center; flex-wrap:wrap;">
           <b>Chỉ những GV có tích (dấu X) dưới đây mới tham gia coi thi buổi này:</b>
@@ -225,7 +231,8 @@
 
     <div class="row no-print" style="justify-content: space-between;">
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="btn btn-primary" onclick="autoAssignCurrent()">Phân công tự động (chỉ lấy GV có dấu X)</button>
+        <button class="btn btn-primary" onclick="autoAssignCurrent()">Phân công tự động (buổi này)</button>
+        <button class="btn btn-success" onclick="autoAssignAllSessions()">Phân công tự động TẤT CẢ các buổi</button>
         <button class="btn btn-danger" onclick="clearCurrentAssignments()">Xóa phân công buổi này</button>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -245,7 +252,7 @@
           <th class="center" style="width:80px;">Vị trí</th>
           <th>Giám thị 1 (có thể chỉnh tay)</th>
           <th class="col-gt2">Giám thị 2 (có thể chỉnh tay)</th>
-          <th style="width:220px;">Kiểm tra ràng buộc</th>
+          <th style="width:230px;">Kiểm tra ràng buộc</th>
         </tr>
       </thead>
       <tbody id="assignBody"></tbody>
@@ -259,7 +266,7 @@
     <div class="box">
       <label>Nhập nhanh toàn bộ Ma trận Lịch thi &amp; Dấu (X / x) từ Google Sheets:</label>
       <p style="margin:4px 0 8px; font-size:12px; color:var(--muted);">
-        Trong Google Sheets, bôi đen từ dòng <b>Ngày / Buổi / Môn / Khối / Loại / Số GT/Phòng</b>, dòng <b>STT | HỌ VÀ TÊN GV</b> đến hết danh sách giáo viên có dấu <b>x / X</b>, bấm <code>Ctrl + C</code> rồi dán vào đây:
+        Trong Google Sheets, bôi đen từ dòng <b>Ngày / Buổi / Môn / Khối / Loại / Số GT/Phòng</b> (hỗ trợ cả dạng <code>8:1, 9:2</code>), dòng <b>STT | HỌ VÀ TÊN GV</b> đến hết danh sách giáo viên có dấu <b>x / X</b>, bấm <code>Ctrl + C</code> rồi dán vào đây:
       </p>
       <textarea id="bulkMatrix" placeholder="Dán toàn bộ vùng ma trận từ Google Sheets vào đây..."></textarea>
       <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
@@ -465,8 +472,9 @@
         duration: "60 PHÚT",
         khois: ["8"],
         gtCount: 1,
+        gtByGrade: { "8": 1 },
         roomType: "normal",
-        markedTeachers: [], // CHỈ những GV có dấu X/x trong mảng này mới coi buổi này
+        markedTeachers: [],
         assignments: {}
       }
     ],
@@ -484,22 +492,100 @@
     return String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   }
 
-  function loadState() {
-    let raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("ql_coi_thi_v2");
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        state = { ...state, ...parsed };
-      } catch (e) {}
+  // --- QUẢN LÝ SỐ GT THEO TỪNG KHỐI ---
+  function getGradeGtCount(session, khoi) {
+    const k = String(khoi || "").trim();
+    if (session && session.gtByGrade && session.gtByGrade[k] !== undefined) {
+      return Number(session.gtByGrade[k]) === 2 ? 2 : 1;
     }
-    if (!state.sessions || !state.sessions.length) {
+    return (session && Number(session.gtCount) === 2) ? 2 : 1;
+  }
+
+  function ensureGtByGrade(session) {
+    if (!Array.isArray(session.khois)) session.khois = [];
+    if (!session.gtByGrade || typeof session.gtByGrade !== "object") {
+      session.gtByGrade = {};
+    }
+    const def = Number(session.gtCount) === 2 ? 2 : 1;
+    session.khois.forEach(k => {
+      if (session.gtByGrade[k] === undefined) {
+        session.gtByGrade[k] = def;
+      } else {
+        session.gtByGrade[k] = Number(session.gtByGrade[k]) === 2 ? 2 : 1;
+      }
+    });
+  }
+
+  function getQuickGtMode(session) {
+    if (!session.khois || !session.khois.length) return String(session.gtCount || 1);
+    const counts = new Set(session.khois.map(k => getGradeGtCount(session, k)));
+    if (counts.size === 1) return String([...counts][0]);
+    return "custom";
+  }
+
+  function formatGtSummary(session) {
+    if (!session.khois || !session.khois.length) return (session.gtCount || 1) + "GT";
+    const counts = new Set(session.khois.map(k => getGradeGtCount(session, k)));
+    if (counts.size === 1) return `${[...counts][0]}GT`;
+    return session.khois.map(k => `K${k}:${getGradeGtCount(session, k)}`).join(",");
+  }
+
+  function parseGtByGrade(rawVal, khois) {
+    const result = {};
+    const s = String(rawVal || "").trim();
+
+    if (s === "1" || s === "2") {
+      const num = Number(s);
+      khois.forEach(k => { result[k] = num; });
+      return result;
+    }
+
+    if (s.includes(":") || s.includes("=")) {
+      s.split(/[,;|]/).forEach(part => {
+        const m = part.trim().match(/(?:K|KHỐI|KHOI)?\s*(\d+)\s*[:=]\s*(\d+)/i);
+        if (m) {
+          result[m[1]] = Number(m[2]) === 1 ? 1 : 2;
+        }
+      });
+      khois.forEach(k => {
+        if (result[k] === undefined) result[k] = 2;
+      });
+      return result;
+    }
+
+    if (s.includes(",") || s.includes(";") || s.includes("|")) {
+      const nums = s.split(/[,;|]/).map(x => Number(x.trim()));
+      khois.forEach((k, idx) => {
+        result[k] = nums[idx] === 1 ? 1 : 2;
+      });
+      return result;
+    }
+
+    khois.forEach(k => { result[k] = 1; });
+    return result;
+  }
+
+  function normalizeLoadedState() {
+    if (!state.meta) {
+      state.meta = {
+        schoolName: "TRƯỜNG THCS NGÔ TẤT TỐ",
+        examTitle: "DANH SÁCH PHÂN CÔNG COI KIỂM TRA CUỐI KỲ 1 NĂM HỌC 2026 - 2027"
+      };
+    }
+    if (!Array.isArray(state.rooms) || !state.rooms.length) {
+      state.rooms = DEFAULT_ROOMS.map(r => ({ id: "r_" + r.khoi + "_" + r.phong, ...r }));
+    }
+    if (!Array.isArray(state.teachers)) state.teachers = [];
+    if (!Array.isArray(state.children)) state.children = [];
+    if (!Array.isArray(state.sessions) || !state.sessions.length) {
       state.sessions = [{
         id: "s" + Date.now(), date: "", shift: "SÁNG", subject: "", duration: "60 PHÚT",
-        khois: ["8"], gtCount: 1, roomType: "normal", markedTeachers: [], assignments: {}
+        khois: ["8"], gtCount: 1, gtByGrade: { "8": 1 }, roomType: "normal", markedTeachers: [], assignments: {}
       }];
     }
-    // Di chuyển dữ liệu cũ sang cơ chế markedTeachers nếu cần
     state.sessions.forEach(s => {
+      if (!Array.isArray(s.khois)) s.khois = [];
+      if (!s.assignments || typeof s.assignments !== "object") s.assignments = {};
       if (!Array.isArray(s.markedTeachers)) {
         if (Array.isArray(s.excludedTeachers)) {
           const excl = new Set(s.excludedTeachers.map(normName));
@@ -508,10 +594,22 @@
           s.markedTeachers = [];
         }
       }
+      ensureGtByGrade(s);
     });
     if (!state.sessions.find(s => s.id === state.currentSessionId)) {
       state.currentSessionId = state.sessions[0].id;
     }
+  }
+
+  function loadState() {
+    let raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("ql_coi_thi_v2");
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        state = { ...state, ...parsed };
+      } catch (e) {}
+    }
+    normalizeLoadedState();
   }
 
   function saveState() {
@@ -540,14 +638,15 @@
     const sel = document.getElementById("sessionSelect");
     sel.innerHTML = state.sessions.map(s => {
       const markedCnt = getActiveTeachersForSession(s).length;
-      const lbl = `${s.date || "(Chưa ghi ngày)"} - ${s.shift} - ${s.subject || "Chưa đặt môn"} (Khối ${s.khois.join(",") || "?"} | ${markedCnt} GV dấu X)`;
-      return `<option value="${s.id}" ${s.id === state.currentSessionId ? "selected" : ""}>${esc(lbl)}</option>`;
+      const gtInfo = formatGtSummary(s);
+      const lbl = `${s.date || "(Chưa ghi ngày)"} - ${s.shift} - ${s.subject || "Chưa đặt môn"} (Khối ${s.khois.join(",") || "?"} | ${gtInfo} | ${markedCnt} GV dấu X)`;
+      return `<option value="${esc(s.id)}" ${s.id === state.currentSessionId ? "selected" : ""}>${esc(lbl)}</option>`;
     }).join("");
 
     const copySel = document.getElementById("copyMarksFrom");
     copySel.innerHTML = `<option value="">-- Chép dấu X từ buổi khác --</option>` +
       state.sessions.filter(s => s.id !== state.currentSessionId).map(s =>
-        `<option value="${s.id}">${esc(s.date)} ${esc(s.shift)} - ${esc(s.subject)} (${getActiveTeachersForSession(s).length} GV)</option>`
+        `<option value="${esc(s.id)}">${esc(s.date)} ${esc(s.shift)} - ${esc(s.subject)} (${getActiveTeachersForSession(s).length} GV)</option>`
       ).join("");
   }
 
@@ -560,7 +659,7 @@
   function addSession() {
     const s = {
       id: "s" + Date.now(), date: "", shift: "SÁNG", subject: "", duration: "60 PHÚT",
-      khois: ["9"], gtCount: 2, roomType: "normal", markedTeachers: [], assignments: {}
+      khois: ["9"], gtCount: 2, gtByGrade: { "9": 2 }, roomType: "normal", markedTeachers: [], assignments: {}
     };
     state.sessions.push(s);
     state.currentSessionId = s.id;
@@ -601,10 +700,32 @@
     s.shift = document.getElementById("sShift").value;
     s.subject = document.getElementById("sSubject").value;
     s.duration = document.getElementById("sDuration").value;
-    s.gtCount = parseInt(document.getElementById("sGtCount").value, 10);
     s.roomType = document.getElementById("sRoomType").value;
     saveState();
     renderSessionSelect();
+  }
+
+  function setAllGradesGtCount(val) {
+    if (val === "custom") return;
+    const num = parseInt(val, 10) === 2 ? 2 : 1;
+    const s = getSession();
+    s.gtCount = num;
+    ensureGtByGrade(s);
+    s.khois.forEach(k => { s.gtByGrade[k] = num; });
+    saveState();
+    renderSessionUI();
+  }
+
+  function setGradeGtCount(khoi, val) {
+    const s = getSession();
+    ensureGtByGrade(s);
+    s.gtByGrade[khoi] = parseInt(val, 10) === 2 ? 2 : 1;
+    const mode = getQuickGtMode(s);
+    if (mode !== "custom") s.gtCount = Number(mode);
+    saveState();
+    renderSessionSelect();
+    document.getElementById("sGtCount").value = mode;
+    renderAssignTable();
   }
 
   function getUniqueKhois() {
@@ -613,12 +734,37 @@
 
   function toggleKhoi(k, checked) {
     const s = getSession();
-    if (checked && !s.khois.includes(k)) s.khois.push(k);
+    if (checked && !s.khois.includes(k)) {
+      s.khois.push(k);
+      ensureGtByGrade(s);
+    }
     if (!checked) s.khois = s.khois.filter(x => x !== k);
     s.khois.sort((a, b) => a.localeCompare(b, undefined, {numeric:true}));
     saveState();
-    renderSessionSelect();
-    renderAssignTable();
+    renderSessionUI();
+  }
+
+  function renderGtByGradeBox() {
+    const s = getSession();
+    ensureGtByGrade(s);
+    const box = document.getElementById("sGtByGradeBox");
+    if (!s.khois.length) {
+      box.innerHTML = `<span style="color:var(--warn); font-size:12px;">Chưa chọn khối thi nào ở trên.</span>`;
+      return;
+    }
+    box.innerHTML = `<span style="font-size:12px; font-weight:700; color:#334155;">Số GT / phòng theo từng Khối của môn này:</span>` +
+      s.khois.map(k => {
+        const cnt = getGradeGtCount(s, k);
+        return `
+          <div class="gt-grade-item">
+            <span>Khối ${esc(k)}:</span>
+            <select data-khoi="${esc(k)}" onchange="setGradeGtCount(this.dataset.khoi, this.value)">
+              <option value="1" ${cnt === 1 ? "selected" : ""}>1 Giám thị</option>
+              <option value="2" ${cnt === 2 ? "selected" : ""}>2 Giám thị</option>
+            </select>
+          </div>
+        `;
+      }).join("");
   }
 
   function togglePresenceBox() {
@@ -626,7 +772,6 @@
     box.style.display = box.style.display === "none" ? "block" : "none";
   }
 
-  // CHỈ LẤY NHỮNG GIÁO VIÊN ĐƯỢC ĐÁNH DẤU X/x
   function getActiveTeachersForSession(session) {
     const markedSet = new Set((session.markedTeachers || []).map(normName));
     return state.teachers.filter(t => markedSet.has(normName(t.name)));
@@ -641,12 +786,18 @@
     const s = getSession();
     const markedSet = new Set((s.markedTeachers || []).map(normName));
     const grid = document.getElementById("presenceGrid");
-    grid.innerHTML = state.teachers.map(t => {
+    grid.innerHTML = state.teachers.map((t, idx) => {
       const checked = markedSet.has(normName(t.name)) ? "checked" : "";
-      return `<label><input type="checkbox" ${checked} onchange="toggleTeacherMark(state.currentSessionId, '${esc(t.name)}', this.checked)"> ${t.stt}. ${esc(t.name)}</label>`;
+      return `<label><input type="checkbox" ${checked} onchange="toggleTeacherMarkByIdx(state.currentSessionId, ${idx}, this.checked)"> ${t.stt}. ${esc(t.name)}</label>`;
     }).join("");
     document.getElementById("sActiveTeacherCount").textContent = getActiveTeachersForSession(s).length;
     document.getElementById("sTotalTeacherCount").textContent = state.teachers.length;
+  }
+
+  function toggleTeacherMarkByIdx(sessionId, teacherIdx, isMarked) {
+    const t = state.teachers[teacherIdx];
+    if (!t) return;
+    toggleTeacherMark(sessionId, t.name, isMarked);
   }
 
   function toggleTeacherMark(sessionId, name, isMarked) {
@@ -687,21 +838,23 @@
 
   function renderSessionUI() {
     const s = getSession();
+    ensureGtByGrade(s);
     document.getElementById("schoolName").value = state.meta.schoolName || "";
     document.getElementById("examTitle").value = state.meta.examTitle || "";
     document.getElementById("sDate").value = s.date || "";
     document.getElementById("sShift").value = s.shift || "SÁNG";
     document.getElementById("sSubject").value = s.subject || "";
     document.getElementById("sDuration").value = s.duration || "";
-    document.getElementById("sGtCount").value = String(s.gtCount || 1);
+    document.getElementById("sGtCount").value = getQuickGtMode(s);
     document.getElementById("sRoomType").value = s.roomType || "normal";
 
     renderSessionSelect();
     document.getElementById("sKhoiChecks").innerHTML = getUniqueKhois().map(k => {
       const chk = s.khois.includes(k) ? "checked" : "";
-      return `<label><input type="checkbox" ${chk} onchange="toggleKhoi('${esc(k)}', this.checked)"> Khối ${esc(k)}</label>`;
+      return `<label><input type="checkbox" data-khoi="${esc(k)}" ${chk} onchange="toggleKhoi(this.dataset.khoi, this.checked)"> Khối ${esc(k)}</label>`;
     }).join("");
 
+    renderGtByGradeBox();
     renderPresenceGrid();
     renderAssignTable();
   }
@@ -712,24 +865,31 @@
     if (!raw.trim()) return alert("Vui lòng dán dữ liệu từ Google Sheets vào ô trước!");
     const rows = raw.split(/\r?\n/).map(line => line.split("\t"));
 
-    const findRowIdx = (kw) => rows.findIndex(r =>
-      r.slice(0, 4).some(c => normName(c).includes(kw))
-    );
+    const findRowIdx = (kws, maxRow) => rows.findIndex((r, idx) => {
+      if (maxRow !== undefined && idx >= maxRow) return false;
+      return r.slice(0, 4).some(c => {
+        const val = normName(c);
+        return kws.some(kw => val.includes(kw));
+      });
+    });
 
-    const idxNgay = findRowIdx("ngày");
-    const idxBuoi = findRowIdx("buổi");
-    const idxMon = findRowIdx("môn");
-    const idxKhoi = findRowIdx("khối");
-    const idxLoai = findRowIdx("loại");
-    const idxGt = findRowIdx("gt/phòng");
-    const idxHeader = findRowIdx("họ và tên");
-
+    const idxHeader = findRowIdx(["họ và tên", "họ tên"]);
     if (idxHeader === -1) {
       return alert("Không tìm thấy dòng tiêu đề 'HỌ VÀ TÊN GV'. Hãy copy bao gồm cả dòng tiêu đề và các dòng Ngày/Buổi/Môn/Khối!");
     }
 
+    const idxNgay = findRowIdx(["ngày"], idxHeader);
+    const idxBuoi = findRowIdx(["buổi"], idxHeader);
+    const idxMon = findRowIdx(["môn"], idxHeader);
+    const idxKhoi = findRowIdx(["khối"], idxHeader);
+    const idxLoai = findRowIdx(["loại", "hệ phòng"], idxHeader);
+    const idxGt = findRowIdx(["gt/phòng", "gt / phòng", "số gt"], idxHeader);
+
     const headerRow = rows[idxHeader];
-    const colName = headerRow.findIndex(c => normName(c).includes("họ và tên"));
+    const colName = headerRow.findIndex(c => {
+      const v = normName(c);
+      return v.includes("họ và tên") || v.includes("họ tên");
+    });
     const colStt = headerRow.findIndex(c => normName(c) === "stt");
     const maxCols = Math.max(...rows.slice(0, idxHeader + 1).map(r => r.length));
 
@@ -742,13 +902,15 @@
       const loaiRaw = idxLoai >= 0 ? (rows[idxLoai][c] || "").trim().toLowerCase() : "";
       const gtRaw = idxGt >= 0 ? (rows[idxGt][c] || "").trim() : "1";
 
-      // Bỏ qua các cột trống chưa có buổi thi (ví dụ các cột C, D, E, F chưa khai báo Môn/Khối)
       if (!mon && !khoiRaw) continue;
 
       const khois = khoiRaw.split(/[,;]+/).map(x => x.trim()).filter(Boolean);
+      const finalKhois = khois.length ? khois : ["8"];
       const shift = buoiRaw.startsWith("C") ? "CHIỀU" : "SÁNG";
       const roomType = loaiRaw.includes("tatc") ? "tatc" : "normal";
-      const gtCount = (gtRaw === "2" || gtRaw.includes(":2")) ? 2 : 1;
+      const gtByGrade = parseGtByGrade(gtRaw, finalKhois);
+      const gtVals = new Set(Object.values(gtByGrade));
+      const gtCount = gtVals.size === 1 ? [...gtVals][0] : 2;
 
       importedSessions.push({
         colIndex: c,
@@ -758,8 +920,9 @@
           shift,
           subject: mon,
           duration: "60 PHÚT",
-          khois: khois.length ? khois : ["8"],
+          khois: finalKhois,
           gtCount,
+          gtByGrade,
           roomType,
           markedTeachers: [],
           assignments: {}
@@ -777,13 +940,14 @@
     for (let r = idxHeader + 1; r < rows.length; r++) {
       const row = rows[r];
       const name = (row[colName] || "").trim();
-      if (!name) continue; // Bỏ qua dòng trống hoặc dòng tổng số ở cuối bảng
+      const nNorm = normName(name);
+      if (!name || nNorm === "tổng" || nNorm === "tổng số" || nNorm === "tổng cộng") continue;
 
       const sttRaw = colStt >= 0 ? (row[colStt] || "").trim() : "";
       const stt = /^\d+$/.test(sttRaw) ? parseInt(sttRaw, 10) : (teachers.length + 1);
 
-      if (!seenNames.has(normName(name))) {
-        seenNames.add(normName(name));
+      if (!seenNames.has(nNorm)) {
+        seenNames.add(nNorm);
         teachers.push({ id: "t_" + r + "_" + Date.now(), stt, name });
       }
 
@@ -822,29 +986,30 @@
       ${state.sessions.map(s => `<th>${esc(s.date || "-")}<br><span style="color:var(--primary)">${esc(s.subject || "Chưa đặt")}</span></th>`).join("")}
     </tr>`;
     const head2 = `<tr>
-      ${state.sessions.map(s => `<th style="font-weight:500;">${s.shift === "SÁNG" ? "S" : "C"} • K${esc(s.khois.join(","))} • ${s.gtCount}GT</th>`).join("")}
+      ${state.sessions.map(s => `<th style="font-weight:500;">${s.shift === "SÁNG" ? "S" : "C"} • K${esc(s.khois.join(","))} • ${esc(formatGtSummary(s))}</th>`).join("")}
     </tr>`;
 
-    const bodyRows = state.teachers.map(t => {
+    const bodyRows = state.teachers.map((t, tIdx) => {
       const cells = state.sessions.map(s => {
         const marked = isTeacherMarked(s, t.name);
-        return `<td class="matrix-cell ${marked ? "marked" : ""}" onclick="toggleMatrixCell('${s.id}','${esc(t.name)}', this)">${marked ? "X" : ""}</td>`;
+        return `<td class="matrix-cell ${marked ? "marked" : ""}" data-sid="${esc(s.id)}" data-tidx="${tIdx}" onclick="toggleMatrixCell(this.dataset.sid, Number(this.dataset.tidx), this)">${marked ? "X" : ""}</td>`;
       }).join("");
       return `<tr><td class="center">${t.stt}</td><td>${esc(t.name)}</td>${cells}</tr>`;
     }).join("");
 
     const footerTotals = state.sessions.map(s =>
-      `<td id="mtotal_${s.id}">${getActiveTeachersForSession(s).length}</td>`
+      `<td id="mtotal_${esc(s.id)}">${getActiveTeachersForSession(s).length}</td>`
     ).join("");
 
     tbl.innerHTML = `<thead>${head1}${head2}</thead><tbody>${bodyRows}</tbody><tfoot><tr><td colspan="2">TỔNG SỐ GV ĐÁNH DẤU (X)</td>${footerTotals}</tr></tfoot>`;
   }
 
-  function toggleMatrixCell(sessionId, teacherName, tdEl) {
+  function toggleMatrixCell(sessionId, teacherIdx, tdEl) {
     const s = state.sessions.find(x => x.id === sessionId);
-    if (!s) return;
-    const currentlyMarked = isTeacherMarked(s, teacherName);
-    toggleTeacherMark(sessionId, teacherName, !currentlyMarked);
+    const t = state.teachers[teacherIdx];
+    if (!s || !t) return;
+    const currentlyMarked = isTeacherMarked(s, t.name);
+    toggleTeacherMark(sessionId, t.name, !currentlyMarked);
     tdEl.classList.toggle("marked", !currentlyMarked);
     tdEl.textContent = !currentlyMarked ? "X" : "";
     const totEl = document.getElementById("mtotal_" + sessionId);
@@ -852,6 +1017,11 @@
   }
 
   // --- LOGIC KIỂM TRA 3 RÀNG BUỘC ---
+  function getPhysicalRoomKey(room) {
+    const pos = String(room.vitri || "").trim().toUpperCase();
+    return pos || (normRoomVal(room.khoi) + "|" + normRoomVal(room.phong));
+  }
+
   function buildHistoryExcluding(sessionId) {
     const prevRooms = {};
     const prevPairs = new Set();
@@ -864,9 +1034,10 @@
         if (!activeRoomIds.has(rId)) return;
         const room = state.rooms.find(r => r.id === rId);
         if (!room) return;
-        const roomKey = normRoomVal(room.khoi) + "|" + normRoomVal(room.phong);
+        const reqGt = getGradeGtCount(s, room.khoi);
+        const roomKey = getPhysicalRoomKey(room);
         const g1 = a.gt1 ? normName(a.gt1) : "";
-        const g2 = (s.gtCount === 2 && a.gt2) ? normName(a.gt2) : "";
+        const g2 = (reqGt === 2 && a.gt2) ? normName(a.gt2) : "";
 
         [g1, g2].forEach(g => {
           if (!g) return;
@@ -891,7 +1062,7 @@
     return state.children.some(c => {
       if (normName(c.gvName) !== gNorm) return false;
       if (normRoomVal(c.khoi) !== kNorm) return false;
-      const targetRoom = roomType === "tatc" ? (c.phongTatc || c.phongThuong) : c.phongThuong;
+      const targetRoom = roomType === "tatc" ? c.phongTatc : c.phongThuong;
       return targetRoom && normRoomVal(targetRoom) === pNorm;
     });
   }
@@ -906,17 +1077,21 @@
     getActiveRoomsForSession(s).forEach(r => {
       const a = (s.assignments || {})[r.id];
       if (!a) return;
+      const reqGt = getGradeGtCount(s, r.khoi);
       if (a.gt1) used.add(normName(a.gt1));
-      if (s.gtCount === 2 && a.gt2) used.add(normName(a.gt2));
+      if (reqGt === 2 && a.gt2) used.add(normName(a.gt2));
     });
     return activeTeachers.filter(t => !used.has(normName(t.name)));
   }
 
   function renderAssignTable() {
     const s = getSession();
+    ensureGtByGrade(s);
     const rooms = getActiveRoomsForSession(s);
-    const gtCount = s.gtCount || 1;
-    document.querySelectorAll(".col-gt2").forEach(el => el.style.display = gtCount === 2 ? "" : "none");
+    const hasAny2Gt = rooms.some(r => getGradeGtCount(s, r.khoi) === 2) ||
+      s.khois.some(k => getGradeGtCount(s, k) === 2);
+
+    document.querySelectorAll(".col-gt2").forEach(el => el.style.display = hasAny2Gt ? "" : "none");
 
     const { prevRooms, prevPairs } = buildHistoryExcluding(s.id);
     const activeTeachers = getActiveTeachersForSession(s);
@@ -926,25 +1101,27 @@
 
     const sessionUseCount = {};
     rooms.forEach(r => {
+      const reqGt = getGradeGtCount(s, r.khoi);
       const a = (s.assignments || {})[r.id] || {};
       if (a.gt1) sessionUseCount[normName(a.gt1)] = (sessionUseCount[normName(a.gt1)] || 0) + 1;
-      if (gtCount === 2 && a.gt2) sessionUseCount[normName(a.gt2)] = (sessionUseCount[normName(a.gt2)] || 0) + 1;
+      if (reqGt === 2 && a.gt2) sessionUseCount[normName(a.gt2)] = (sessionUseCount[normName(a.gt2)] || 0) + 1;
     });
 
-    const needed = rooms.length * gtCount;
+    const needed = rooms.reduce((sum, r) => sum + getGradeGtCount(s, r.khoi), 0);
     const posSeen = {};
     const dupPos = [];
     rooms.forEach(r => {
       if (posSeen[r.vitri]) dupPos.push(r.vitri);
       posSeen[r.vitri] = true;
     });
+
     const alerts = [];
     if (activeTeachers.length === 0) {
       alerts.push(`Buổi này hiện có <b>0 giáo viên đánh dấu (X)</b>. Hãy sang <b>Tab 2 (Ma trận Đánh dấu X)</b> để nạp/tích dấu X, hoặc bấm nút <b>"GV được đánh dấu (X) buổi này"</b> ở trên.`);
     } else if (activeTeachers.length < needed && rooms.length > 0) {
-      alerts.push(`Thiếu giám thị: Cần <b>${needed}</b> lượt GT (${rooms.length} phòng x ${gtCount}), hiện chỉ có <b>${activeTeachers.length}</b> GV được đánh dấu (X) ở buổi này.`);
+      alerts.push(`Thiếu giám thị: Cần <b>${needed}</b> lượt GT (${formatGtSummary(s)}), hiện chỉ có <b>${activeTeachers.length}</b> GV được đánh dấu (X) ở buổi này.`);
     }
-    if (dupPos.length > 0) alerts.push(`Lưu ý: Các khối đang chọn dùng chung phòng vật lý (${[...new Set(dupPos)].slice(0,5).join(", ")}...).`);
+    if (dupPos.length > 0) alerts.push(`Lưu ý: Các khối đang chọn dùng chung vị trí phòng vật lý (${[...new Set(dupPos)].slice(0,5).join(", ")}...).`);
 
     const alertEl = document.getElementById("assignAlert");
     alertEl.innerHTML = alerts.join("<br>");
@@ -970,14 +1147,15 @@
 
     const tbody = document.getElementById("assignBody");
     tbody.innerHTML = rooms.map((r, idx) => {
+      const reqGt = getGradeGtCount(s, r.khoi);
       const a = (s.assignments || {})[r.id] || { gt1: "", gt2: "" };
-      const rKey = normRoomVal(r.khoi) + "|" + normRoomVal(r.phong);
+      const rKey = getPhysicalRoomKey(r);
       const badges = [];
 
-      [a.gt1, gtCount === 2 ? a.gt2 : ""].forEach((gv, slotIdx) => {
+      [a.gt1, reqGt === 2 ? a.gt2 : ""].forEach((gv, slotIdx) => {
         if (!gv) return;
         const gN = normName(gv);
-        const label = gtCount === 2 ? `GT${slotIdx + 1}` : "GT";
+        const label = reqGt === 2 ? `GT${slotIdx + 1}` : "GT";
         if (!activeSet.has(gN)) {
           badges.push(`<span class="badge badge-danger">${label}: Không có dấu (X) ở buổi này!</span>`);
         }
@@ -985,22 +1163,30 @@
           badges.push(`<span class="badge badge-danger">${label}: Trùng phòng con!</span>`);
         }
         if (prevRooms[gN] && prevRooms[gN].has(rKey)) {
-          badges.push(`<span class="badge badge-warn">${label}: Đã coi phòng này ở buổi khác</span>`);
+          badges.push(`<span class="badge badge-warn">${label}: Đã coi vị trí ${esc(r.vitri)} ở buổi khác</span>`);
         }
         if (sessionUseCount[gN] > 1) {
           badges.push(`<span class="badge badge-danger">${label}: Bị phân 2 phòng trong cùng buổi!</span>`);
         }
       });
-      if (gtCount === 2 && a.gt1 && a.gt2) {
+
+      if (reqGt === 2 && a.gt1 && a.gt2) {
         const g1 = normName(a.gt1), g2 = normName(a.gt2);
         if (g1 === g2) badges.push(`<span class="badge badge-danger">GT1 và GT2 là 1 người!</span>`);
         const pair = g1 < g2 ? `${g1}||${g2}` : `${g2}||${g1}`;
         if (prevPairs.has(pair)) badges.push(`<span class="badge badge-warn">Cặp GT đã đứng chung ở buổi khác</span>`);
       }
 
+      const isComplete = a.gt1 && (reqGt === 1 || a.gt2);
       const statusHtml = badges.length
         ? badges.join("<br>")
-        : ((a.gt1 && (gtCount === 1 || a.gt2)) ? `<span class="badge badge-ok">Hợp lệ</span>` : `<span style="color:var(--muted);font-size:12px;">Chưa đủ GT</span>`);
+        : (isComplete ? `<span class="badge badge-ok">Hợp lệ</span>` : `<span style="color:var(--muted);font-size:12px;">Chưa đủ GT (${reqGt} GT)</span>`);
+
+      const gt2Cell = hasAny2Gt
+        ? (reqGt === 2
+            ? `<td class="col-gt2"><select data-rid="${esc(r.id)}" onchange="manualAssign(this.dataset.rid,'gt2',this.value)">${makeOptions(a.gt2)}</select></td>`
+            : `<td class="col-gt2 center" style="color:var(--muted); font-size:12px;">— (Khối ${esc(r.khoi)}: 1 GT)</td>`)
+        : `<td class="col-gt2" style="display:none"></td>`;
 
       return `
         <tr>
@@ -1008,20 +1194,22 @@
           <td class="center">${esc(r.khoi)}</td>
           <td class="center"><b>${esc(r.phong)}</b></td>
           <td class="center">${esc(r.vitri)}</td>
-          <td><select onchange="manualAssign('${r.id}','gt1',this.value)">${makeOptions(a.gt1)}</select></td>
-          <td class="col-gt2" style="${gtCount === 2 ? "" : "display:none"}"><select onchange="manualAssign('${r.id}','gt2',this.value)">${makeOptions(a.gt2)}</select></td>
+          <td><select data-rid="${esc(r.id)}" onchange="manualAssign(this.dataset.rid,'gt1',this.value)">${makeOptions(a.gt1)}</select></td>
+          ${gt2Cell}
           <td>${statusHtml}</td>
         </tr>
       `;
     }).join("");
 
     const assignedCount = rooms.reduce((sum, r) => {
+      const reqGt = getGradeGtCount(s, r.khoi);
       const a = (s.assignments || {})[r.id] || {};
-      return sum + (a.gt1 ? 1 : 0) + (gtCount === 2 && a.gt2 ? 1 : 0);
+      return sum + (a.gt1 ? 1 : 0) + (reqGt === 2 && a.gt2 ? 1 : 0);
     }, 0);
 
     document.getElementById("spareBox").innerHTML = `
       <b>Thống kê buổi thi này:</b> Tổng GV đánh dấu (X): <b>${activeTeachers.length}</b> |
+      Cần: <b>${needed}</b> |
       Đã phân công: <b>${assignedCount}</b> |
       Số GV dư: <b>${spareTeachers.length}</b><br>
       <div style="margin-top:6px;">
@@ -1049,87 +1237,107 @@
     return a;
   }
 
+  function solveOneSession(s, rooms, poolTeachers, prevRooms, prevPairs, shiftCounts) {
+    // Tính trước bảng xung đột Con GV để thuật toán chạy tức thì, không làm treo trình duyệt
+    const childConflict = {};
+    const roomBlockCount = {};
+    rooms.forEach(r => {
+      let cnt = 0;
+      poolTeachers.forEach(t => {
+        const gN = normName(t.name);
+        if (hasChildInRoom(t.name, r, s.roomType)) {
+          childConflict[gN + "|" + r.id] = true;
+          cnt++;
+        }
+      });
+      roomBlockCount[r.id] = cnt;
+    });
+
+    const pickBest = (candidates, used, room, partnerNorm) => {
+      const rKey = getPhysicalRoomKey(room);
+      let bestT = null;
+      let bestScore = Infinity;
+
+      for (const t of candidates) {
+        const gN = normName(t.name);
+        if (used.has(gN)) continue;
+        let p = 0;
+        if (childConflict[gN + "|" + room.id]) p += 50000;
+        if (prevRooms[gN] && prevRooms[gN].has(rKey)) p += 200;
+        if (partnerNorm) {
+          const pair = gN < partnerNorm ? `${gN}||${partnerNorm}` : `${partnerNorm}||${gN}`;
+          if (prevPairs.has(pair)) p += 200;
+        }
+        if (p < bestScore) {
+          bestScore = p;
+          bestT = t;
+          if (p === 0) break;
+        }
+      }
+      return { teacher: bestT, score: bestScore };
+    };
+
+    const candidates = shuffle(poolTeachers).sort((a, b) => {
+      const ca = shiftCounts[normName(a.name)] || 0;
+      const cb = shiftCounts[normName(b.name)] || 0;
+      return ca - cb;
+    });
+
+    const orderedRooms1 = shuffle(rooms).sort((ra, rb) => roomBlockCount[rb.id] - roomBlockCount[ra.id]);
+    const roomsNeedGt2 = rooms.filter(r => getGradeGtCount(s, r.khoi) === 2);
+    const orderedRooms2 = shuffle(roomsNeedGt2).sort((ra, rb) => roomBlockCount[rb.id] - roomBlockCount[ra.id]);
+
+    const used = new Set();
+    const curAssign = {};
+    let penalty = 0;
+
+    // Pha 1: Rải đủ GT1 cho toàn bộ các phòng trước
+    orderedRooms1.forEach(r => {
+      const res1 = pickBest(candidates, used, r, null);
+      let gt1 = "";
+      if (res1.teacher) {
+        gt1 = res1.teacher.name;
+        used.add(normName(gt1));
+        penalty += res1.score;
+      } else {
+        penalty += 100000;
+      }
+      curAssign[r.id] = { gt1, gt2: "" };
+    });
+
+    // Pha 2: Chỉ rải tiếp GT2 cho các phòng thuộc khối yêu cầu 2 GT
+    orderedRooms2.forEach(r => {
+      const gt1 = curAssign[r.id].gt1;
+      const res2 = pickBest(candidates, used, r, gt1 ? normName(gt1) : null);
+      if (res2.teacher) {
+        curAssign[r.id].gt2 = res2.teacher.name;
+        used.add(normName(curAssign[r.id].gt2));
+        penalty += res2.score;
+      } else {
+        penalty += 100000;
+      }
+    });
+
+    return { assign: curAssign, penalty };
+  }
+
   function autoAssignCurrent() {
     const s = getSession();
+    ensureGtByGrade(s);
     const rooms = getActiveRoomsForSession(s);
     if (!rooms.length) return alert("Vui lòng chọn ít nhất 1 Khối thi!");
     const poolTeachers = getActiveTeachersForSession(s);
     if (!poolTeachers.length) return alert("Buổi này chưa có giáo viên nào được đánh dấu (X). Hãy đánh dấu (X) ở Tab 2 hoặc bấm chọn GV ở trên!");
 
-    const gtCount = s.gtCount || 1;
     const { prevRooms, prevPairs, shiftCounts } = buildHistoryExcluding(s.id);
-
     let bestAssign = null;
     let bestPenalty = Infinity;
 
     for (let attempt = 0; attempt < 250; attempt++) {
-      const candidates = shuffle(poolTeachers).sort((a, b) => {
-        const ca = shiftCounts[normName(a.name)] || 0;
-        const cb = shiftCounts[normName(b.name)] || 0;
-        return ca - cb;
-      });
-
-      const orderedRooms = shuffle(rooms).sort((ra, rb) => {
-        const countBlock = r => candidates.filter(t => hasChildInRoom(t.name, r, s.roomType)).length;
-        return countBlock(rb) - countBlock(ra);
-      });
-
-      const used = new Set();
-      const curAssign = {};
-      let penalty = 0;
-
-      const pickBest = (room, partnerNorm) => {
-        const rKey = normRoomVal(room.khoi) + "|" + normRoomVal(room.phong);
-        let bestT = null;
-        let bestScore = Infinity;
-
-        for (const t of candidates) {
-          const gN = normName(t.name);
-          if (used.has(gN)) continue;
-          let p = 0;
-          if (hasChildInRoom(t.name, room, s.roomType)) p += 10000;
-          if (prevRooms[gN] && prevRooms[gN].has(rKey)) p += 100;
-          if (partnerNorm) {
-            const pair = gN < partnerNorm ? `${gN}||${partnerNorm}` : `${partnerNorm}||${gN}`;
-            if (prevPairs.has(pair)) p += 100;
-          }
-          if (p < bestScore) {
-            bestScore = p;
-            bestT = t;
-            if (p === 0) break;
-          }
-        }
-        return { teacher: bestT, score: bestScore };
-      };
-
-      orderedRooms.forEach(r => {
-        const res1 = pickBest(r, null);
-        let gt1 = "";
-        if (res1.teacher) {
-          gt1 = res1.teacher.name;
-          used.add(normName(gt1));
-          penalty += res1.score;
-        } else {
-          penalty += 100000;
-        }
-
-        let gt2 = "";
-        if (gtCount === 2) {
-          const res2 = pickBest(r, gt1 ? normName(gt1) : null);
-          if (res2.teacher) {
-            gt2 = res2.teacher.name;
-            used.add(normName(gt2));
-            penalty += res2.score;
-          } else {
-            penalty += 100000;
-          }
-        }
-        curAssign[r.id] = { gt1, gt2 };
-      });
-
-      if (penalty < bestPenalty) {
-        bestPenalty = penalty;
-        bestAssign = curAssign;
+      const res = solveOneSession(s, rooms, poolTeachers, prevRooms, prevPairs, shiftCounts);
+      if (res.penalty < bestPenalty) {
+        bestPenalty = res.penalty;
+        bestAssign = res.assign;
         if (bestPenalty === 0) break;
       }
     }
@@ -1137,8 +1345,82 @@
     s.assignments = bestAssign || {};
     saveState();
     renderAssignTable();
-    if (bestPenalty > 0 && bestPenalty < 100000) {
-      alert("Đã phân công xong nhưng còn vài lưu ý nhỏ (đã tô màu ở cột Kiểm tra ràng buộc). Bạn có thể điều chỉnh lại bằng tay.");
+
+    if (bestPenalty >= 100000) {
+      alert("⚠️ Đã phân công tối đa nhưng bị THIẾU giám thị cho một số phòng (do số GV đánh dấu X ít hơn số lượt cần). Hãy kiểm tra lại bảng!");
+    } else if (bestPenalty > 0) {
+      alert("⚠️ Đã phân công xong nhưng có vài lưu ý ràng buộc (đã tô màu ở cột Kiểm tra ràng buộc). Thầy/cô có thể chỉnh tay lại nếu cần.");
+    }
+  }
+
+  function autoAssignAllSessions() {
+    if (!state.teachers.length) return alert("Chưa có danh sách Giám thị!");
+    const invalidSessions = state.sessions.filter(s => getActiveRoomsForSession(s).length > 0 && getActiveTeachersForSession(s).length === 0);
+    if (invalidSessions.length > 0) {
+      if (!confirm(`Có ${invalidSessions.length} buổi chưa có GV đánh dấu (X) sẽ bị bỏ qua. Tiếp tục phân công tất cả các buổi còn lại?`)) return;
+    }
+
+    let bestGlobal = null;
+    let bestPenalty = Infinity;
+
+    for (let iter = 0; iter < 150; iter++) {
+      const prevRooms = {};
+      const prevPairs = new Set();
+      const shiftCounts = {};
+      const attemptAssigns = {};
+      let iterPenalty = 0;
+
+      for (const s of state.sessions) {
+        ensureGtByGrade(s);
+        const rooms = getActiveRoomsForSession(s);
+        const pool = getActiveTeachersForSession(s);
+        if (!rooms.length || !pool.length) {
+          attemptAssigns[s.id] = {};
+          continue;
+        }
+        const res = solveOneSession(s, rooms, pool, prevRooms, prevPairs, shiftCounts);
+        attemptAssigns[s.id] = res.assign;
+        iterPenalty += res.penalty;
+
+        // Cập nhật lịch sử sau buổi này để các buổi tiếp theo không trùng vị trí & cặp
+        rooms.forEach(r => {
+          const reqGt = getGradeGtCount(s, r.khoi);
+          const a = res.assign[r.id] || {};
+          const rKey = getPhysicalRoomKey(r);
+          const g1 = a.gt1 ? normName(a.gt1) : "";
+          const g2 = (reqGt === 2 && a.gt2) ? normName(a.gt2) : "";
+
+          [g1, g2].forEach(g => {
+            if (!g) return;
+            if (!prevRooms[g]) prevRooms[g] = new Set();
+            prevRooms[g].add(rKey);
+            shiftCounts[g] = (shiftCounts[g] || 0) + 1;
+          });
+          if (g1 && g2) {
+            const pair = g1 < g2 ? `${g1}||${g2}` : `${g2}||${g1}`;
+            prevPairs.add(pair);
+          }
+        });
+      }
+
+      if (iterPenalty < bestPenalty) {
+        bestPenalty = iterPenalty;
+        bestGlobal = attemptAssigns;
+        if (bestPenalty === 0) break;
+      }
+    }
+
+    if (bestGlobal) {
+      state.sessions.forEach(s => {
+        s.assignments = bestGlobal[s.id] || {};
+      });
+      saveState();
+      renderSessionUI();
+      if (bestPenalty === 0) {
+        alert("✅ Đã phân công xong TẤT CẢ các buổi thi với 0 vi phạm (0 trùng phòng con, 0 trùng vị trí cũ, 0 trùng cặp)!");
+      } else {
+        alert("⚠️ Đã phân công xong tất cả các buổi, nhưng còn một số vị trí cảnh báo (xem cột Kiểm tra ràng buộc ở từng buổi).");
+      }
     }
   }
 
@@ -1156,13 +1438,15 @@
     state.teachers.forEach(t => totalCounts[normName(t.name)] = 0);
 
     state.sessions.forEach(s => {
+      ensureGtByGrade(s);
       const rooms = getActiveRoomsForSession(s);
       const activeT = getActiveTeachersForSession(s);
       let assigned = 0;
       rooms.forEach(r => {
+        const reqGt = getGradeGtCount(s, r.khoi);
         const a = (s.assignments || {})[r.id] || {};
         if (a.gt1) { assigned++; totalCounts[normName(a.gt1)] = (totalCounts[normName(a.gt1)] || 0) + 1; }
-        if (s.gtCount === 2 && a.gt2) { assigned++; totalCounts[normName(a.gt2)] = (totalCounts[normName(a.gt2)] || 0) + 1; }
+        if (reqGt === 2 && a.gt2) { assigned++; totalCounts[normName(a.gt2)] = (totalCounts[normName(a.gt2)] || 0) + 1; }
       });
 
       const spares = getSpareTeachers(s);
@@ -1202,13 +1486,15 @@
   function exportSummaryCSV() {
     const rows = [["Ngày", "Buổi", "Môn", "Khối", "Tổng GV (dấu X)", "Đã phân công", "Số GV dư", "STT GV", "Giám thị chưa phân công", "Ghi chú"]];
     state.sessions.forEach(s => {
+      ensureGtByGrade(s);
       const rooms = getActiveRoomsForSession(s);
       const activeT = getActiveTeachersForSession(s);
       let assigned = 0;
       rooms.forEach(r => {
+        const reqGt = getGradeGtCount(s, r.khoi);
         const a = (s.assignments || {})[r.id] || {};
         if (a.gt1) assigned++;
-        if (s.gtCount === 2 && a.gt2) assigned++;
+        if (reqGt === 2 && a.gt2) assigned++;
       });
       const spares = getSpareTeachers(s);
       const shShort = s.shift === "SÁNG" ? "S" : "C";
@@ -1225,18 +1511,21 @@
 
   function exportSessionCSV() {
     const s = getSession();
+    ensureGtByGrade(s);
     const rooms = getActiveRoomsForSession(s);
+    const hasAny2Gt = rooms.some(r => getGradeGtCount(s, r.khoi) === 2);
     const rows = [
       [state.meta.schoolName],
       [state.meta.examTitle],
       [`Môn: ${s.subject}`, `Khối: ${s.khois.join(", ")}`, `Ngày: ${s.date}`, `Buổi: ${s.shift}`],
       [],
-      s.gtCount === 2 ? ["STT", "Khối", "Phòng", "Vị trí", "Giám thị 1", "Giám thị 2"] : ["STT", "Khối", "Phòng", "Vị trí", "Giám thị coi thi"]
+      hasAny2Gt ? ["STT", "Khối", "Phòng", "Vị trí", "Giám thị 1", "Giám thị 2"] : ["STT", "Khối", "Phòng", "Vị trí", "Giám thị coi thi"]
     ];
     rooms.forEach((r, i) => {
+      const reqGt = getGradeGtCount(s, r.khoi);
       const a = (s.assignments || {})[r.id] || {};
       const row = [i + 1, r.khoi, r.phong, r.vitri, a.gt1 || ""];
-      if (s.gtCount === 2) row.push(a.gt2 || "");
+      if (hasAny2Gt) row.push(reqGt === 2 ? (a.gt2 || "") : "");
       rows.push(row);
     });
     downloadCSV(rows, `phan_cong_${s.subject || "coithi"}.csv`);
@@ -1254,14 +1543,16 @@
   // --- XUẤT BIÊN BẢN KÝ NỘP BÀI ---
   function buildMinutesHTML(forExcel) {
     const s = getSession();
+    ensureGtByGrade(s);
     if (!s.khois.length) return "<p>Chưa chọn khối thi.</p>";
 
     return s.khois.map((k, kIdx) => {
       const kRooms = state.rooms.filter(r => r.khoi === k);
+      const kGtCount = getGradeGtCount(s, k);
       const breakClass = (!forExcel && kIdx < s.khois.length - 1) ? "page-break" : "";
       const rowHtml = kRooms.map(r => {
         const a = (s.assignments || {})[r.id] || {};
-        const gvText = s.gtCount === 2
+        const gvText = kGtCount === 2
           ? [a.gt1, a.gt2].filter(Boolean).join(" - ")
           : (a.gt1 || "");
         return `
@@ -1367,8 +1658,9 @@
     lines.forEach(line => {
       const parts = line.split("\t").map(x => x.trim()).filter(Boolean);
       const name = (parts.length >= 2 && /^\d+$/.test(parts[0])) ? parts[1] : parts[0];
-      if (!name || normName(name).includes("họ và tên") || seen.has(normName(name))) return;
-      seen.add(normName(name));
+      const nNorm = normName(name);
+      if (!name || nNorm.includes("họ và tên") || nNorm === "tổng" || seen.has(nNorm)) return;
+      seen.add(nNorm);
       list.push({ id: "t" + Date.now() + Math.random(), stt: list.length + 1, name });
     });
     list.forEach((t, i) => t.stt = i + 1);
@@ -1506,6 +1798,7 @@
       try {
         const imp = JSON.parse(ev.target.result);
         state = { ...state, ...imp };
+        normalizeLoadedState();
         saveState();
         initUI();
         alert("Đã nhập dữ liệu thành công!");
