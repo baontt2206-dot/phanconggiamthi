@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Coi Thi Offline - Trường THCS Ngô Tất Tố</title>
+  <style>
+    :root {
+      --primary: #1a56db;
+      --primary-hover: #1342b0;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; font-size: 14px; }
+    .container { max-width: 1260px; margin: 0 auto; }
+    header {
+      background: var(--card); padding: 14px 18px; border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 18px; color: var(--primary); }
+    header p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab-btn {
+      padding: 9px 14px; border: 1px solid var(--border); background: var(--card);
+      border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; color: var(--text);
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .panel { display: none; background: var(--card); padding: 18px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .panel.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; align-items: flex-end; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    label { font-size: 12px; font-weight: 700; color: #334155; }
+    input[type="text"], input[type="number"], select, textarea {
+      padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; width: 100%; background: #fff;
+    }
+    textarea { min-height: 120px; font-family: monospace; font-size: 12px; }
+    .btn {
+      padding: 8px 13px; border: none; border-radius: 6px; cursor: pointer;
+      font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-warn { background: #d97706; color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 4px 8px; font-size: 12px; }
+    .session-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px;
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 14px;
+    }
+    .box { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: #f8fafc; margin-bottom: 14px; }
+    .checkbox-group { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .checkbox-group label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 600; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+    th, td { border: 1px solid var(--border); padding: 7px 9px; text-align: left; }
+    th { background: #f1f5f9; font-weight: 700; }
+    .center { text-align: center; }
+    .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; margin-top: 3px; }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #fde68a; }
+    .badge-ok { background: #ecfdf5; color: var(--success); border: 1px solid #a7f3d0; }
+    .alert { padding: 10px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; background: var(--warn-bg); color: var(--warn); border: 1px solid #fde68a; }
+    .spare-box { background: #fff7ed; border: 1px solid #fed7aa; padding: 10px 14px; border-radius: 8px; margin-top: 12px; }
+    .teacher-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; max-height: 220px; overflow-y: auto; padding: 8px; background: #fff; border: 1px solid var(--border); border-radius: 6px; }
+    .teacher-grid label { font-weight: 400; display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; }
+
+    /* Modal Biên bản ký nộp bài */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.6);
+      z-index: 1000; overflow-y: auto; padding: 20px;
+    }
+    .modal-backdrop.open { display: block; }
+    .modal-content {
+      background: #fff; max-width: 960px; margin: 0 auto; border-radius: 10px;
+      padding: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .minutes-page { font-family: "Times New Roman", Times, serif; color: #000; margin-bottom: 30px; }
+    .minutes-page * { font-family: "Times New Roman", Times, serif; }
+    .minutes-page h3, .minutes-page h4 { margin: 2px 0; }
+    .minutes-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .minutes-table th, .minutes-table td { border: 1px solid #000; padding: 6px 8px; font-size: 14px; }
+    .minutes-table th { background: #fff; text-align: center; font-weight: bold; }
+    .page-break { page-break-after: always; }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      header, .tabs, .no-print { display: none !important; }
+      .panel { box-shadow: none; padding: 0; }
+      body.printing-minutes .container { display: none !important; }
+      body.printing-minutes .modal-backdrop { position: static; background: none; padding: 0; display: block !important; }
+      body.printing-minutes .modal-content { box-shadow: none; padding: 0; max-width: 100%; }
+      body:not(.printing-minutes) .modal-backdrop { display: none !important; }
+      select { border: none; appearance: none; -webkit-appearance: none; padding: 0; font-weight: 600; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="no-print">
+    <div>
+      <h1>QUẢN LÝ PHÂN CÔNG COI THI (OFFLINE)</h1>
+      <p>Hỗ trợ nhiều ca thi • Tránh trùng phòng con • Tránh trùng cặp &amp; phòng cũ • Xuất biên bản ký nộp bài</p>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-outline" onclick="exportBackup()">Xuất file sao lưu (.json)</button>
+      <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">Nhập file sao lưu</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)" />
+    </div>
+  </header>
+
+  <div class="tabs no-print">
+    <button class="tab-btn active" onclick="switchTab('tab-assign', this)">1. Phân công theo Buổi thi</button>
+    <button class="tab-btn" onclick="switchTab('tab-summary', this)">2. Tổng hợp &amp; GV chưa phân công</button>
+    <button class="tab-btn" onclick="switchTab('tab-teachers', this)">3. Danh sách Giám thị (<span id="cnt-teachers">0</span>)</button>
+    <button class="tab-btn" onclick="switchTab('tab-children', this)">4. Con Giáo viên (<span id="cnt-children">0</span>)</button>
+    <button class="tab-btn" onclick="switchTab('tab-rooms', this)">5. Danh sách Phòng (<span id="cnt-rooms">0</span>)</button>
+  </div>
+
+  <!-- TAB 1: PHÂN CÔNG THEO BUỔI THI -->
+  <div id="tab-assign" class="panel active">
+    <div class="session-bar no-print">
+      <div class="field" style="min-width:260px; flex:1;">
+        <label>Chọn Buổi / Ca thi đang làm việc:</label>
+        <select id="sessionSelect" onchange="selectSession(this.value)"></select>
+      </div>
+      <button class="btn btn-primary" onclick="addSession()">+ Thêm buổi thi mới</button>
+      <button class="btn btn-outline" onclick="duplicateSession()">Nhân bản buổi</button>
+      <button class="btn btn-danger" onclick="deleteSession()">Xóa buổi này</button>
+    </div>
+
+    <div class="box no-print">
+      <div class="grid">
+        <div class="field">
+          <label>Tên trường (in trên biên bản)</label>
+          <input type="text" id="schoolName" onchange="saveGlobalMeta()" />
+        </div>
+        <div class="field" style="grid-column: span 2;">
+          <label>Tiêu đề kỳ kiểm tra (in trên biên bản)</label>
+          <input type="text" id="examTitle" onchange="saveGlobalMeta()" />
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="field">
+          <label>Ngày thi</label>
+          <input type="text" id="sDate" placeholder="28/12/2026" oninput="updateCurrentSession()" />
+        </div>
+        <div class="field">
+          <label>Buổi</label>
+          <select id="sShift" onchange="updateCurrentSession()">
+            <option value="SÁNG">SÁNG</option>
+            <option value="CHIỀU">CHIỀU</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Môn thi</label>
+          <input type="text" id="sSubject" placeholder="TIẾNG ANH" oninput="updateCurrentSession()" />
+        </div>
+        <div class="field">
+          <label>Thời gian làm bài</label>
+          <input type="text" id="sDuration" placeholder="60 PHÚT" oninput="updateCurrentSession()" />
+        </div>
+        <div class="field">
+          <label>Số GT / phòng</label>
+          <select id="sGtCount" onchange="updateCurrentSession(); renderAssignTable();">
+            <option value="1">1 Giám thị</option>
+            <option value="2">2 Giám thị</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Loại phòng (check con GV)</label>
+          <select id="sRoomType" onchange="updateCurrentSession(); renderAssignTable();">
+            <option value="normal">Phòng Thường</option>
+            <option value="tatc">Phòng TATC (Tiếng Anh TC)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row" style="justify-content: space-between; margin-bottom: 6px;">
+        <div>
+          <label style="display:block; margin-bottom:4px;">Khối thi trong buổi này:</label>
+          <div class="checkbox-group" id="sKhoiChecks"></div>
+        </div>
+        <div>
+          <button class="btn btn-outline btn-sm" onclick="togglePresenceBox()">
+            Chọn GV tham gia coi buổi này (<span id="sActiveTeacherCount">0</span>/<span id="sTotalTeacherCount">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <div id="presenceBox" style="display:none; margin-top:10px; border-top:1px dashed var(--border); padding-top:10px;">
+        <div style="display:flex; gap:8px; margin-bottom:8px; align-items:center; flex-wrap:wrap;">
+          <b>Tích chọn GV có mặt coi thi buổi này (tương ứng dấu X trong Google Sheet):</b>
+          <button class="btn btn-outline btn-sm" onclick="setAllPresence(true)">Chọn tất cả</button>
+          <button class="btn btn-outline btn-sm" onclick="setAllPresence(false)">Bỏ chọn tất cả</button>
+        </div>
+        <div class="teacher-grid" id="presenceGrid"></div>
+      </div>
+    </div>
+
+    <div class="row no-print" style="justify-content: space-between;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="autoAssignCurrent()">Phân công tự động (tối ưu 3 ràng buộc)</button>
+        <button class="btn btn-danger" onclick="clearCurrentAssignments()">Xóa phân công buổi này</button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-success" onclick="openMinutesModal()">Xuất Biên bản ký nộp bài</button>
+        <button class="btn btn-outline" onclick="exportSessionCSV()">Xuất bảng phân công (.csv)</button>
+      </div>
+    </div>
+
+    <div id="assignAlert" class="alert no-print" style="display:none;"></div>
+
+    <table>
+      <thead>
+        <tr>
+          <th class="center" style="width:45px;">STT</th>
+          <th class="center" style="width:65px;">Khối</th>
+          <th class="center" style="width:80px;">Phòng</th>
+          <th class="center" style="width:80px;">Vị trí</th>
+          <th>Giám thị 1 (có thể chỉnh tay)</th>
+          <th class="col-gt2">Giám thị 2 (có thể chỉnh tay)</th>
+          <th style="width:210px;">Kiểm tra ràng buộc</th>
+        </tr>
+      </thead>
+      <tbody id="assignBody"></tbody>
+    </table>
+
+    <div class="spare-box" id="spareBox"></div>
+  </div>
+
+  <!-- TAB 2: TỔNG HỢP & GV CHƯA PHÂN CÔNG -->
+  <div id="tab-summary" class="panel">
+    <div class="row no-print" style="justify-content: space-between;">
+      <div>
+        <h3 style="margin:0;">Bảng Tổng Hợp &amp; Giám Thị Chưa Phân Công (Theo từng buổi thi)</h3>
+        <p style="margin:4px 0 0; color:var(--muted); font-size:13px;">Tự động liệt kê những giáo viên còn dư trong từng buổi để điều động việc khác.</p>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-success" onclick="exportSummaryCSV()">Xuất Excel (.csv)</button>
+        <button class="btn btn-outline" onclick="window.print()">In bảng tổng hợp</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Ngày</th>
+          <th class="center">Buổi</th>
+          <th>Môn</th>
+          <th class="center">Khối</th>
+          <th class="center">Tổng GV</th>
+          <th class="center">Đã phân công</th>
+          <th class="center">Số GV dư</th>
+          <th class="center">STT GV</th>
+          <th>Giám thị chưa phân công</th>
+          <th>Ghi chú</th>
+        </tr>
+      </thead>
+      <tbody id="summaryBody"></tbody>
+    </table>
+
+    <h3 style="margin-top:24px;">Thống kê tổng số buổi đã coi của từng Giám thị</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="center" style="width:70px;">STT GV</th>
+          <th>Họ và tên Giám thị</th>
+          <th class="center" style="width:140px;">Số buổi đã phân công</th>
+        </tr>
+      </thead>
+      <tbody id="teacherStatsBody"></tbody>
+    </table>
+  </div>
+
+  <!-- TAB 3: DANH SÁCH GIÁM THỊ -->
+  <div id="tab-teachers" class="panel">
+    <div class="box">
+      <label>Nhập nhanh danh sách Giám thị (Copy cột tên từ Google Sheet/Excel dán vào đây, mỗi người 1 dòng):</label>
+      <textarea id="bulkTeachers" placeholder="Nguyễn Văn An&#10;Trần Thị Bình&#10;..."></textarea>
+      <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="addBulkTeachers(false)">+ Thêm vào danh sách</button>
+        <button class="btn btn-outline" onclick="addBulkTeachers(true)">Thay thế toàn bộ</button>
+        <button class="btn btn-danger" onclick="clearAllTeachers()">Xóa tất cả</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th class="center" style="width:80px;">STT GV</th>
+          <th>Họ và tên Giám thị</th>
+          <th class="center" style="width:100px;">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody id="teacherBody"></tbody>
+    </table>
+  </div>
+
+  <!-- TAB 4: CON GIÁO VIÊN -->
+  <div id="tab-children" class="panel">
+    <div class="box">
+      <label>Nhập nhanh từ Google Sheet (Copy 4 cột: <b>Họ và tên GV | Khối | Phòng Thường | Phòng TATC</b> rồi dán vào đây):</label>
+      <textarea id="bulkChildren" placeholder="Vũ Hải Hà&#9;9&#9;6&#9;&#10;Hoàng Thị Thúy&#9;6&#9;8&#9;&#10;Nguyễn Trần Thu Thảo (T)&#9;8&#9;8&#9;&#10;Nguyễn Trần Thu Thảo (T)&#9;6&#9;7&#9;"></textarea>
+      <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="addBulkChildren(false)">+ Thêm vào danh sách</button>
+        <button class="btn btn-outline" onclick="addBulkChildren(true)">Thay thế toàn bộ</button>
+        <button class="btn btn-danger" onclick="clearAllChildren()">Xóa tất cả</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:2;"><label>Họ tên GV</label><input type="text" id="cName" placeholder="Họ và tên GV" /></div>
+      <div class="field"><label>Khối</label><input type="text" id="cKhoi" placeholder="VD: 8" /></div>
+      <div class="field"><label>Phòng Thường</label><input type="text" id="cNormal" placeholder="VD: 12" /></div>
+      <div class="field"><label>Phòng TATC</label><input type="text" id="cTatc" placeholder="(Nếu có)" /></div>
+      <button class="btn btn-primary" onclick="addOneChild()">+ Thêm 1 dòng</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th class="center" style="width:55px;">STT</th>
+          <th>Họ và tên GV</th>
+          <th class="center">Khối</th>
+          <th class="center">Phòng Thường</th>
+          <th class="center">Phòng TATC</th>
+          <th class="center" style="width:90px;">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody id="childrenBody"></tbody>
+    </table>
+  </div>
+
+  <!-- TAB 5: PHÒNG THI -->
+  <div id="tab-rooms" class="panel">
+    <div class="row">
+      <div class="field" style="max-width:110px;"><label>Khối</label><input type="text" id="rKhoi" placeholder="6" /></div>
+      <div class="field" style="max-width:130px;"><label>Phòng số</label><input type="text" id="rPhong" placeholder="15" /></div>
+      <div class="field" style="max-width:150px;"><label>Vị trí</label><input type="text" id="rVitri" placeholder="D17" /></div>
+      <button class="btn btn-primary" onclick="addOneRoom()">+ Thêm phòng</button>
+      <button class="btn btn-outline" onclick="resetDefaultRooms()">Khôi phục 80 phòng mặc định</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th class="center" style="width:60px;">STT</th>
+          <th class="center">Khối</th>
+          <th class="center">Phòng số</th>
+          <th class="center">Vị trí</th>
+          <th class="center" style="width:90px;">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody id="roomBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MODAL BIÊN BẢN KÝ NỘP BÀI -->
+<div class="modal-backdrop" id="minutesModal">
+  <div class="modal-content">
+    <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:16px;">
+      <b>Xem trước Biên bản ký nộp bài</b>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-success" onclick="exportMinutesExcel()">Tải file Excel (.xls) chuẩn mẫu</button>
+        <button class="btn btn-primary" onclick="printMinutes()">In / Lưu PDF</button>
+        <button class="btn btn-outline" onclick="closeMinutesModal()">Đóng</button>
+      </div>
+    </div>
+    <div id="minutesPreview"></div>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_ROOMS = [
+    {khoi:"6",phong:"1",vitri:"D03"},{khoi:"6",phong:"2",vitri:"D04"},{khoi:"6",phong:"3",vitri:"D05"},
+    {khoi:"6",phong:"4",vitri:"D06"},{khoi:"6",phong:"5",vitri:"C01"},{khoi:"6",phong:"6",vitri:"C02"},
+    {khoi:"6",phong:"7",vitri:"C03"},{khoi:"6",phong:"8",vitri:"C04"},{khoi:"6",phong:"9",vitri:"D11"},
+    {khoi:"6",phong:"10",vitri:"D12"},{khoi:"6",phong:"11",vitri:"D13"},{khoi:"6",phong:"12",vitri:"D14"},
+    {khoi:"6",phong:"13",vitri:"D15"},{khoi:"6",phong:"14",vitri:"D16"},
+    {khoi:"7",phong:"1",vitri:"D21"},{khoi:"7",phong:"2",vitri:"D22"},{khoi:"7",phong:"3",vitri:"D23"},
+    {khoi:"7",phong:"4",vitri:"D24"},{khoi:"7",phong:"5",vitri:"D25"},{khoi:"7",phong:"6",vitri:"D26"},
+    {khoi:"7",phong:"7",vitri:"C11"},{khoi:"7",phong:"8",vitri:"C12"},{khoi:"7",phong:"9",vitri:"C13"},
+    {khoi:"7",phong:"10",vitri:"C14"},{khoi:"7",phong:"11",vitri:"C22"},{khoi:"7",phong:"12",vitri:"C23"},
+    {khoi:"7",phong:"13",vitri:"C24"},{khoi:"7",phong:"14",vitri:"B13"},{khoi:"7",phong:"15",vitri:"B14"},
+    {khoi:"7",phong:"16",vitri:"B15"},{khoi:"7",phong:"17",vitri:"B16"},{khoi:"7",phong:"18",vitri:"B17"},
+    {khoi:"7",phong:"19",vitri:"B22"},{khoi:"7",phong:"20",vitri:"B23"},{khoi:"7",phong:"21",vitri:"B24"},
+    {khoi:"8",phong:"1",vitri:"C23"},{khoi:"8",phong:"2",vitri:"C24"},{khoi:"8",phong:"3",vitri:"B13"},
+    {khoi:"8",phong:"4",vitri:"B14"},{khoi:"8",phong:"5",vitri:"B15"},{khoi:"8",phong:"6",vitri:"B16"},
+    {khoi:"8",phong:"7",vitri:"B17"},{khoi:"8",phong:"8",vitri:"B22"},{khoi:"8",phong:"9",vitri:"B23"},
+    {khoi:"8",phong:"10",vitri:"B24"},{khoi:"8",phong:"11",vitri:"B26"},{khoi:"8",phong:"12",vitri:"B27"},
+    {khoi:"8",phong:"13",vitri:"E01"},{khoi:"8",phong:"14",vitri:"E04"},{khoi:"8",phong:"15",vitri:"E11"},
+    {khoi:"8",phong:"16",vitri:"E12"},{khoi:"8",phong:"17",vitri:"E13"},{khoi:"8",phong:"18",vitri:"E21"},
+    {khoi:"8",phong:"19",vitri:"E22"},{khoi:"8",phong:"20",vitri:"E23"},{khoi:"8",phong:"21",vitri:"E24"},
+    {khoi:"9",phong:"1",vitri:"D03"},{khoi:"9",phong:"2",vitri:"D04"},{khoi:"9",phong:"3",vitri:"D05"},
+    {khoi:"9",phong:"4",vitri:"D06"},{khoi:"9",phong:"5",vitri:"C01"},{khoi:"9",phong:"6",vitri:"C02"},
+    {khoi:"9",phong:"7",vitri:"C03"},{khoi:"9",phong:"8",vitri:"C04"},{khoi:"9",phong:"9",vitri:"C14"},
+    {khoi:"9",phong:"10",vitri:"C13"},{khoi:"9",phong:"11",vitri:"C12"},{khoi:"9",phong:"12",vitri:"C11"},
+    {khoi:"9",phong:"13",vitri:"D16"},{khoi:"9",phong:"14",vitri:"D15"},{khoi:"9",phong:"15",vitri:"D14"},
+    {khoi:"9",phong:"16",vitri:"D13"},{khoi:"9",phong:"17",vitri:"D12"},{khoi:"9",phong:"18",vitri:"D11"},
+    {khoi:"9",phong:"19",vitri:"D21"},{khoi:"9",phong:"20",vitri:"D22"},{khoi:"9",phong:"21",vitri:"D23"},
+    {khoi:"9",phong:"22",vitri:"D24"},{khoi:"9",phong:"23",vitri:"D25"},{khoi:"9",phong:"24",vitri:"D26"}
+  ];
+
+  const STORAGE_KEY = "ql_coi_thi_v2";
+
+  let state = {
+    meta: {
+      schoolName: "TRƯỜNG THCS NGÔ TẤT TỐ",
+      examTitle: "DANH SÁCH PHÂN CÔNG COI KIỂM TRA CUỐI KỲ 1 NĂM HỌC 2026 - 2027"
+    },
+    rooms: DEFAULT_ROOMS.map((r, i) => ({ id: "r_" + r.khoi + "_" + r.phong, ...r })),
+    teachers: [], // [{ id, stt, name }]
+    children: [], // [{ gvName, khoi, phongThuong, phongTatc }]
+    sessions: [
+      {
+        id: "s1",
+        date: "28/12/2026",
+        shift: "SÁNG",
+        subject: "TIẾNG ANH",
+        duration: "60 PHÚT",
+        khois: ["8"],
+        gtCount: 1,
+        roomType: "normal",
+        excludedTeachers: [], // danh sách tên GV không tham gia buổi này
+        assignments: {} // roomId -> { gt1: name, gt2: name }
+      }
+    ],
+    currentSessionId: "s1"
+  };
+
+  function normName(s) {
+    return String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
+  }
+  function normRoomVal(s) {
+    const t = String(s || "").trim().toUpperCase();
+    return /^\d+$/.test(t) ? String(parseInt(t, 10)) : t;
+  }
+  function esc(s) {
+    return String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+
+  function loadState() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        state = { ...state, ...parsed };
+      } catch (e) {}
+    }
+    if (!state.sessions || state.sessions.length === 0) {
+      state.sessions = [{
+        id: "s" + Date.now(), date: "", shift: "SÁNG", subject: "", duration: "60 PHÚT",
+        khois: ["8"], gtCount: 1, roomType: "normal", excludedTeachers: [], assignments: {}
+      }];
+    }
+    if (!state.sessions.find(s => s.id === state.currentSessionId)) {
+      state.currentSessionId = state.sessions[0].id;
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    document.getElementById("cnt-teachers").textContent = state.teachers.length;
+    document.getElementById("cnt-children").textContent = state.children.length;
+    document.getElementById("cnt-rooms").textContent = state.rooms.length;
+  }
+
+  function getSession() {
+    return state.sessions.find(s => s.id === state.currentSessionId);
+  }
+
+  function switchTab(id, btn) {
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    btn.classList.add("active");
+    if (id === "tab-assign") renderSessionUI();
+    if (id === "tab-summary") renderSummary();
+  }
+
+  // --- QUẢN LÝ BUỔI THI ---
+  function renderSessionSelect() {
+    const sel = document.getElementById("sessionSelect");
+    sel.innerHTML = state.sessions.map(s => {
+      const lbl = `${s.date || "(Chưa ghi ngày)"} - ${s.shift} - ${s.subject || "Chưa đặt môn"} (Khối ${s.khois.join(",") || "?"})`;
+      return `<option value="${s.id}" ${s.id === state.currentSessionId ? "selected" : ""}>${esc(lbl)}</option>`;
+    }).join("");
+  }
+
+  function selectSession(id) {
+    state.currentSessionId = id;
+    saveState();
+    renderSessionUI();
+  }
+
+  function addSession() {
+    const s = {
+      id: "s" + Date.now(),
+      date: "",
+      shift: "SÁNG",
+      subject: "",
+      duration: "60 PHÚT",
+      khois: ["9"],
+      gtCount: 2,
+      roomType: "normal",
+      excludedTeachers: [],
+      assignments: {}
+    };
+    state.sessions.push(s);
+    state.currentSessionId = s.id;
+    saveState();
+    renderSessionUI();
+  }
+
+  function duplicateSession() {
+    const cur = getSession();
+    const copy = JSON.parse(JSON.stringify(cur));
+    copy.id = "s" + Date.now();
+    copy.subject = (copy.subject ? copy.subject + " (Bản sao)" : "Buổi mới");
+    copy.assignments = {};
+    state.sessions.push(copy);
+    state.currentSessionId = copy.id;
+    saveState();
+    renderSessionUI();
+  }
+
+  function deleteSession() {
+    if (state.sessions.length <= 1) return alert("Phải giữ lại ít nhất 1 buổi thi!");
+    if (!confirm("Xóa buổi thi này?")) return;
+    state.sessions = state.sessions.filter(s => s.id !== state.currentSessionId);
+    state.currentSessionId = state.sessions[0].id;
+    saveState();
+    renderSessionUI();
+  }
+
+  function saveGlobalMeta() {
+    state.meta.schoolName = document.getElementById("schoolName").value;
+    state.meta.examTitle = document.getElementById("examTitle").value;
+    saveState();
+  }
+
+  function updateCurrentSession() {
+    const s = getSession();
+    s.date = document.getElementById("sDate").value;
+    s.shift = document.getElementById("sShift").value;
+    s.subject = document.getElementById("sSubject").value;
+    s.duration = document.getElementById("sDuration").value;
+    s.gtCount = parseInt(document.getElementById("sGtCount").value, 10);
+    s.roomType = document.getElementById("sRoomType").value;
+    saveState();
+    renderSessionSelect();
+  }
+
+  function getUniqueKhois() {
+    return [...new Set(state.rooms.map(r => r.khoi))].sort((a, b) => a.localeCompare(b, undefined, {numeric:true}));
+  }
+
+  function toggleKhoi(k, checked) {
+    const s = getSession();
+    if (checked && !s.khois.includes(k)) s.khois.push(k);
+    if (!checked) s.khois = s.khois.filter(x => x !== k);
+    s.khois.sort((a, b) => a.localeCompare(b, undefined, {numeric:true}));
+    saveState();
+    renderSessionSelect();
+    renderAssignTable();
+  }
+
+  function togglePresenceBox() {
+    const box = document.getElementById("presenceBox");
+    box.style.display = box.style.display === "none" ? "block" : "none";
+  }
+
+  function getActiveTeachersForSession(session) {
+    const excl = new Set((session.excludedTeachers || []).map(normName));
+    return state.teachers.filter(t => !excl.has(normName(t.name)));
+  }
+
+  function renderPresenceGrid() {
+    const s = getSession();
+    const excl = new Set((s.excludedTeachers || []).map(normName));
+    const grid = document.getElementById("presenceGrid");
+    grid.innerHTML = state.teachers.map(t => {
+      const checked = !excl.has(normName(t.name)) ? "checked" : "";
+      return `<label><input type="checkbox" ${checked} onchange="toggleTeacherPresence('${esc(t.name)}', this.checked)"> ${t.stt}. ${esc(t.name)}</label>`;
+    }).join("");
+    document.getElementById("sActiveTeacherCount").textContent = getActiveTeachersForSession(s).length;
+    document.getElementById("sTotalTeacherCount").textContent = state.teachers.length;
+  }
+
+  function toggleTeacherPresence(name, isPresent) {
+    const s = getSession();
+    const n = normName(name);
+    s.excludedTeachers = (s.excludedTeachers || []).filter(x => normName(x) !== n);
+    if (!isPresent) s.excludedTeachers.push(name);
+    saveState();
+    renderPresenceGrid();
+    renderAssignTable();
+  }
+
+  function setAllPresence(present) {
+    const s = getSession();
+    s.excludedTeachers = present ? [] : state.teachers.map(t => t.name);
+    saveState();
+    renderPresenceGrid();
+    renderAssignTable();
+  }
+
+  function renderSessionUI() {
+    const s = getSession();
+    document.getElementById("schoolName").value = state.meta.schoolName || "";
+    document.getElementById("examTitle").value = state.meta.examTitle || "";
+    document.getElementById("sDate").value = s.date || "";
+    document.getElementById("sShift").value = s.shift || "SÁNG";
+    document.getElementById("sSubject").value = s.subject || "";
+    document.getElementById("sDuration").value = s.duration || "";
+    document.getElementById("sGtCount").value = String(s.gtCount || 1);
+    document.getElementById("sRoomType").value = s.roomType || "normal";
+
+    renderSessionSelect();
+    document.getElementById("sKhoiChecks").innerHTML = getUniqueKhois().map(k => {
+      const chk = s.khois.includes(k) ? "checked" : "";
+      return `<label><input type="checkbox" ${chk} onchange="toggleKhoi('${esc(k)}', this.checked)"> Khối ${esc(k)}</label>`;
+    }).join("");
+
+    renderPresenceGrid();
+    renderAssignTable();
+  }
+
+  // --- LOGIC KIỂM TRA 3 RÀNG BUỘC ---
+  function buildHistoryExcluding(sessionId) {
+    const prevRooms = {}; // normName(gv) -> Set("khoi|phong")
+    const prevPairs = new Set(); // "normA||normB"
+    const shiftCounts = {}; // normName(gv) -> count
+
+    state.sessions.forEach(s => {
+      if (s.id === sessionId) return;
+      const activeRoomIds = new Set(state.rooms.filter(r => s.khois.includes(r.khoi)).map(r => r.id));
+      Object.entries(s.assignments || {}).forEach(([rId, a]) => {
+        if (!activeRoomIds.has(rId)) return;
+        const room = state.rooms.find(r => r.id === rId);
+        if (!room) return;
+        const roomKey = normRoomVal(room.khoi) + "|" + normRoomVal(room.phong);
+        const g1 = a.gt1 ? normName(a.gt1) : "";
+        const g2 = (s.gtCount === 2 && a.gt2) ? normName(a.gt2) : "";
+
+        [g1, g2].forEach(g => {
+          if (!g) return;
+          if (!prevRooms[g]) prevRooms[g] = new Set();
+          prevRooms[g].add(roomKey);
+          shiftCounts[g] = (shiftCounts[g] || 0) + 1;
+        });
+        if (g1 && g2) {
+          const pair = g1 < g2 ? `${g1}||${g2}` : `${g2}||${g1}`;
+          prevPairs.add(pair);
+        }
+      });
+    });
+
+    return { prevRooms, prevPairs, shiftCounts };
+  }
+
+  function hasChildInRoom(gvName, room, roomType) {
+    const gNorm = normName(gvName);
+    const kNorm = normRoomVal(room.khoi);
+    const pNorm = normRoomVal(room.phong);
+    return state.children.some(c => {
+      if (normName(c.gvName) !== gNorm) return false;
+      if (normRoomVal(c.khoi) !== kNorm) return false;
+      const targetRoom = roomType === "tatc" ? (c.phongTatc || c.phongThuong) : c.phongThuong;
+      return targetRoom && normRoomVal(targetRoom) === pNorm;
+    });
+  }
+
+  function getActiveRoomsForSession(s) {
+    return state.rooms.filter(r => s.khois.includes(r.khoi));
+  }
+
+  function getSpareTeachers(s) {
+    const activeTeachers = getActiveTeachersForSession(s);
+    const used = new Set();
+    getActiveRoomsForSession(s).forEach(r => {
+      const a = (s.assignments || {})[r.id];
+      if (!a) return;
+      if (a.gt1) used.add(normName(a.gt1));
+      if (s.gtCount === 2 && a.gt2) used.add(normName(a.gt2));
+    });
+    return activeTeachers.filter(t => !used.has(normName(t.name)));
+  }
+
+  function renderAssignTable() {
+    const s = getSession();
+    const rooms = getActiveRoomsForSession(s);
+    const gtCount = s.gtCount || 1;
+    document.querySelectorAll(".col-gt2").forEach(el => el.style.display = gtCount === 2 ? "" : "none");
+
+    const { prevRooms, prevPairs } = buildHistoryExcluding(s.id);
+    const activeTeachers = getActiveTeachersForSession(s);
+    const spareTeachers = getSpareTeachers(s);
+    const spareSet = new Set(spareTeachers.map(t => normName(t.name)));
+
+    // Đếm trùng trong cùng buổi thi
+    const sessionUseCount = {};
+    rooms.forEach(r => {
+      const a = (s.assignments || {})[r.id] || {};
+      if (a.gt1) sessionUseCount[normName(a.gt1)] = (sessionUseCount[normName(a.gt1)] || 0) + 1;
+      if (gtCount === 2 && a.gt2) sessionUseCount[normName(a.gt2)] = (sessionUseCount[normName(a.gt2)] || 0) + 1;
+    });
+
+    // Cảnh báo chung
+    const needed = rooms.length * gtCount;
+    const posSeen = {};
+    const dupPos = [];
+    rooms.forEach(r => {
+      if (posSeen[r.vitri]) dupPos.push(r.vitri);
+      posSeen[r.vitri] = true;
+    });
+    const alerts = [];
+    if (dupPos.length > 0) alerts.push(`Lưu ý: Các khối đang chọn dùng chung phòng vật lý (${[...new Set(dupPos)].slice(0,5).join(", ")}...).`);
+    if (activeTeachers.length < needed && rooms.length > 0) {
+      alerts.push(`Thiếu giám thị: Cần ${needed} lượt GT (${rooms.length} phòng x ${gtCount}), hiện chỉ có ${activeTeachers.length} GV tham gia buổi này.`);
+    }
+    const alertEl = document.getElementById("assignAlert");
+    alertEl.innerHTML = alerts.join("<br>");
+    alertEl.style.display = alerts.length ? "block" : "none";
+
+    const makeOptions = (currentVal) => {
+      let html = `<option value="">-- Chưa chọn --</option>`;
+      // Ưu tiên đưa GV đang dư lên đầu để dễ đổi tay
+      const sorted = [...activeTeachers].sort((a, b) => {
+        const aSpare = spareSet.has(normName(a.name)) ? 0 : 1;
+        const bSpare = spareSet.has(normName(b.name)) ? 0 : 1;
+        return aSpare - bSpare || a.stt - b.stt;
+      });
+      sorted.forEach(t => {
+        const tag = spareSet.has(normName(t.name)) ? "[Dư] " : "";
+        const sel = normName(t.name) === normName(currentVal) ? "selected" : "";
+        html += `<option value="${esc(t.name)}" ${sel}>${tag}${esc(t.name)}</option>`;
+      });
+      if (currentVal && !activeTeachers.some(t => normName(t.name) === normName(currentVal))) {
+        html += `<option value="${esc(currentVal)}" selected>${esc(currentVal)} (Không có trong DS buổi)</option>`;
+      }
+      return html;
+    };
+
+    const tbody = document.getElementById("assignBody");
+    tbody.innerHTML = rooms.map((r, idx) => {
+      const a = (s.assignments || {})[r.id] || { gt1: "", gt2: "" };
+      const rKey = normRoomVal(r.khoi) + "|" + normRoomVal(r.phong);
+      const badges = [];
+
+      [a.gt1, gtCount === 2 ? a.gt2 : ""].forEach((gv, slotIdx) => {
+        if (!gv) return;
+        const gN = normName(gv);
+        const label = gtCount === 2 ? `GT${slotIdx + 1}` : "GT";
+        if (hasChildInRoom(gv, r, s.roomType)) {
+          badges.push(`<span class="badge badge-danger">${label}: Trùng phòng con!</span>`);
+        }
+        if (prevRooms[gN] && prevRooms[gN].has(rKey)) {
+          badges.push(`<span class="badge badge-warn">${label}: Đã coi phòng này ở buổi khác</span>`);
+        }
+        if (sessionUseCount[gN] > 1) {
+          badges.push(`<span class="badge badge-danger">${label}: Bị phân 2 phòng trong cùng buổi!</span>`);
+        }
+      });
+      if (gtCount === 2 && a.gt1 && a.gt2) {
+        const g1 = normName(a.gt1), g2 = normName(a.gt2);
+        if (g1 === g2) badges.push(`<span class="badge badge-danger">GT1 và GT2 là 1 người!</span>`);
+        const pair = g1 < g2 ? `${g1}||${g2}` : `${g2}||${g1}`;
+        if (prevPairs.has(pair)) badges.push(`<span class="badge badge-warn">Cặp GT đã đứng chung ở buổi khác</span>`);
+      }
+
+      const statusHtml = badges.length
+        ? badges.join("<br>")
+        : ((a.gt1 && (gtCount === 1 || a.gt2)) ? `<span class="badge badge-ok">Hợp lệ</span>` : `<span style="color:var(--muted);font-size:12px;">Chưa đủ GT</span>`);
+
+      return `
+        <tr>
+          <td class="center">${idx + 1}</td>
+          <td class="center">${esc(r.khoi)}</td>
+          <td class="center"><b>${esc(r.phong)}</b></td>
+          <td class="center">${esc(r.vitri)}</td>
+          <td><select onchange="manualAssign('${r.id}','gt1',this.value)">${makeOptions(a.gt1)}</select></td>
+          <td class="col-gt2" style="${gtCount === 2 ? "" : "display:none"}"><select onchange="manualAssign('${r.id}','gt2',this.value)">${makeOptions(a.gt2)}</select></td>
+          <td>${statusHtml}</td>
+        </tr>
+      `;
+    }).join("");
+
+    // Box hiển thị GV dư của buổi hiện tại
+    const spareBox = document.getElementById("spareBox");
+    const assignedCount = rooms.reduce((sum, r) => {
+      const a = (s.assignments || {})[r.id] || {};
+      return sum + (a.gt1 ? 1 : 0) + (gtCount === 2 && a.gt2 ? 1 : 0);
+    }, 0);
+
+    spareBox.innerHTML = `
+      <b>Thống kê buổi thi này:</b> Tổng GV tham gia: <b>${activeTeachers.length}</b> |
+      Đã phân công: <b>${assignedCount}</b> |
+      Số GV dư: <b>${spareTeachers.length}</b><br>
+      <div style="margin-top:6px;">
+        <b>Giám thị chưa phân công (Có thể điều động việc khác):</b>
+        ${spareTeachers.length ? spareTeachers.map(t => `<span style="display:inline-block;background:#fff;border:1px solid #fdba74;padding:2px 8px;border-radius:12px;margin:3px 4px 0 0;font-size:12px;"><b>${t.stt}.</b> ${esc(t.name)}</span>`).join("") : "<i>Không có GV dư</i>"}
+      </div>
+    `;
+  }
+
+  function manualAssign(roomId, slot, val) {
+    const s = getSession();
+    if (!s.assignments) s.assignments = {};
+    if (!s.assignments[roomId]) s.assignments[roomId] = { gt1: "", gt2: "" };
+    s.assignments[roomId][slot] = val;
+    saveState();
+    renderAssignTable();
+  }
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function autoAssignCurrent() {
+    const s = getSession();
+    const rooms = getActiveRoomsForSession(s);
+    if (!rooms.length) return alert("Vui lòng chọn ít nhất 1 Khối thi!");
+    const poolTeachers = getActiveTeachersForSession(s);
+    if (!poolTeachers.length) return alert("Chưa có danh sách Giám thị. Hãy sang Tab 3 để nhập trước!");
+
+    const gtCount = s.gtCount || 1;
+    const { prevRooms, prevPairs, shiftCounts } = buildHistoryExcluding(s.id);
+
+    // Thử 250 lần tìm phương án không vi phạm ràng buộc nào
+    let bestAssign = null;
+    let bestPenalty = Infinity;
+
+    for (let attempt = 0; attempt < 250; attempt++) {
+      // Sắp xếp GV: ưu tiên người ít buổi coi hơn (công bằng), đồng thời xáo trộn ngẫu nhiên
+      const candidates = shuffle(poolTeachers).sort((a, b) => {
+        const ca = shiftCounts[normName(a.name)] || 0;
+        const cb = shiftCounts[normName(b.name)] || 0;
+        return ca - cb;
+      });
+
+      // Sắp xếp phòng: phòng có nhiều GV bị cấm (trùng con/phòng cũ) lên trước (MRV)
+      const orderedRooms = shuffle(rooms).sort((ra, rb) => {
+        const countBlock = r => candidates.filter(t => hasChildInRoom(t.name, r, s.roomType)).length;
+        return countBlock(rb) - countBlock(ra);
+      });
+
+      const used = new Set();
+      const curAssign = {};
+      let penalty = 0;
+
+      const pickBest = (room, partnerNorm) => {
+        const rKey = normRoomVal(room.khoi) + "|" + normRoomVal(room.phong);
+        let bestT = null;
+        let bestScore = Infinity;
+
+        for (const t of candidates) {
+          const gN = normName(t.name);
+          if (used.has(gN)) continue;
+          let p = 0;
+          if (hasChildInRoom(t.name, room, s.roomType)) p += 10000;
+          if (prevRooms[gN] && prevRooms[gN].has(rKey)) p += 100;
+          if (partnerNorm) {
+            const pair = gN < partnerNorm ? `${gN}||${partnerNorm}` : `${partnerNorm}||${gN}`;
+            if (prevPairs.has(pair)) p += 100;
+          }
+          if (p < bestScore) {
+            bestScore = p;
+            bestT = t;
+            if (p === 0) break; // Tìm thấy người hoàn hảo -> chọn ngay
+          }
+        }
+        return { teacher: bestT, score: bestScore };
+      };
+
+      orderedRooms.forEach(r => {
+        const res1 = pickBest(r, null);
+        let gt1 = "";
+        if (res1.teacher) {
+          gt1 = res1.teacher.name;
+          used.add(normName(gt1));
+          penalty += res1.score;
+        } else {
+          penalty += 100000;
+        }
+
+        let gt2 = "";
+        if (gtCount === 2) {
+          const res2 = pickBest(r, gt1 ? normName(gt1) : null);
+          if (res2.teacher) {
+            gt2 = res2.teacher.name;
+            used.add(normName(gt2));
+            penalty += res2.score;
+          } else {
+            penalty += 100000;
+          }
+        }
+        curAssign[r.id] = { gt1, gt2 };
+      });
+
+      if (penalty < bestPenalty) {
+        bestPenalty = penalty;
+        bestAssign = curAssign;
+        if (bestPenalty === 0) break;
+      }
+    }
+
+    s.assignments = bestAssign || {};
+    saveState();
+    renderAssignTable();
+    if (bestPenalty > 0 && bestPenalty < 100000) {
+      alert("Đã phân công xong nhưng còn vài lưu ý nhỏ (đã tô màu ở cột Kiểm tra ràng buộc). Bạn có thể điều chỉnh lại bằng tay.");
+    }
+  }
+
+  function clearCurrentAssignments() {
+    if (!confirm("Xóa phân công của buổi thi hiện tại?")) return;
+    getSession().assignments = {};
+    saveState();
+    renderAssignTable();
+  }
+
+  // --- TAB 2: TỔNG HỢP & GV CHƯA PHÂN CÔNG ---
+  function renderSummary() {
+    const rows = [];
+    const totalCounts = {};
+    state.teachers.forEach(t => totalCounts[normName(t.name)] = 0);
+
+    state.sessions.forEach(s => {
+      const rooms = getActiveRoomsForSession(s);
+      const activeT = getActiveTeachersForSession(s);
+      let assigned = 0;
+      rooms.forEach(r => {
+        const a = (s.assignments || {})[r.id] || {};
+        if (a.gt1) { assigned++; totalCounts[normName(a.gt1)] = (totalCounts[normName(a.gt1)] || 0) + 1; }
+        if (s.gtCount === 2 && a.gt2) { assigned++; totalCounts[normName(a.gt2)] = (totalCounts[normName(a.gt2)] || 0) + 1; }
+      });
+
+      const spares = getSpareTeachers(s);
+      const shShort = s.shift === "SÁNG" ? "S" : "C";
+      const khoisStr = s.khois.join(", ");
+
+      if (spares.length === 0) {
+        rows.push(`<tr>
+          <td>${esc(s.date)}</td><td class="center">${shShort}</td><td>${esc(s.subject)}</td>
+          <td class="center">${esc(khoisStr)}</td><td class="center">${activeT.length}</td>
+          <td class="center">${assigned}</td><td class="center">0</td>
+          <td class="center">-</td><td><i>Không có GV dư</i></td><td></td>
+        </tr>`);
+      } else {
+        spares.forEach(sp => {
+          rows.push(`<tr>
+            <td>${esc(s.date)}</td><td class="center">${shShort}</td><td>${esc(s.subject)}</td>
+            <td class="center">${esc(khoisStr)}</td><td class="center">${activeT.length}</td>
+            <td class="center">${assigned}</td><td class="center">${spares.length}</td>
+            <td class="center">${sp.stt}</td><td><b>${esc(sp.name)}</b></td>
+            <td>Chưa phân công - Có thể điều động việc khác</td>
+          </tr>`);
+        });
+      }
+    });
+
+    document.getElementById("summaryBody").innerHTML = rows.join("");
+    document.getElementById("teacherStatsBody").innerHTML = state.teachers.map(t => `
+      <tr>
+        <td class="center">${t.stt}</td>
+        <td>${esc(t.name)}</td>
+        <td class="center"><b>${totalCounts[normName(t.name)] || 0}</b></td>
+      </tr>
+    `).join("");
+  }
+
+  function exportSummaryCSV() {
+    const csvCell = v => `"${String(v || "").replace(/"/g, '""')}"`;
+    const rows = [["Ngày", "Buổi", "Môn", "Khối", "Tổng GV", "Đã phân công", "Số GV dư", "STT GV", "Giám thị chưa phân công", "Ghi chú"]];
+    state.sessions.forEach(s => {
+      const rooms = getActiveRoomsForSession(s);
+      const activeT = getActiveTeachersForSession(s);
+      let assigned = 0;
+      rooms.forEach(r => {
+        const a = (s.assignments || {})[r.id] || {};
+        if (a.gt1) assigned++;
+        if (s.gtCount === 2 && a.gt2) assigned++;
+      });
+      const spares = getSpareTeachers(s);
+      const shShort = s.shift === "SÁNG" ? "S" : "C";
+      if (!spares.length) {
+        rows.push([s.date, shShort, s.subject, s.khois.join(", "), activeT.length, assigned, 0, "", "Không có", ""]);
+      } else {
+        spares.forEach(sp => {
+          rows.push([s.date, shShort, s.subject, s.khois.join(", "), activeT.length, assigned, spares.length, sp.stt, sp.name, "Chưa phân công - Có thể điều động việc khác"]);
+        });
+      }
+    });
+    downloadCSV(rows, "tong_hop_giam_thi_chua_phan_cong.csv");
+  }
+
+  function exportSessionCSV() {
+    const s = getSession();
+    const rooms = getActiveRoomsForSession(s);
+    const rows = [
+      [state.meta.schoolName],
+      [state.meta.examTitle],
+      [`Môn: ${s.subject}`, `Khối: ${s.khois.join(", ")}`, `Ngày: ${s.date}`, `Buổi: ${s.shift}`],
+      [],
+      s.gtCount === 2 ? ["STT", "Khối", "Phòng", "Vị trí", "Giám thị 1", "Giám thị 2"] : ["STT", "Khối", "Phòng", "Vị trí", "Giám thị coi thi"]
+    ];
+    rooms.forEach((r, i) => {
+      const a = (s.assignments || {})[r.id] || {};
+      const row = [i + 1, r.khoi, r.phong, r.vitri, a.gt1 || ""];
+      if (s.gtCount === 2) row.push(a.gt2 || "");
+      rows.push(row);
+    });
+    downloadCSV(rows, `phan_cong_${s.subject || "coithi"}.csv`);
+  }
+
+  function downloadCSV(rows, filename) {
+    const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const content = "\uFEFF" + rows.map(r => r.map(csvCell).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8;" }));
+    a.download = filename;
+    a.click();
+  }
+
+  // --- XUẤT BIÊN BẢN KÝ NỘP BÀI (HÌNH 3) ---
+  function buildMinutesHTML(forExcel) {
+    const s = getSession();
+    if (!s.khois.length) return "<p>Chưa chọn khối thi.</p>";
+
+    return s.khois.map((k, kIdx) => {
+      const kRooms = state.rooms.filter(r => r.khoi === k);
+      const breakClass = (!forExcel && kIdx < s.khois.length - 1) ? "page-break" : "";
+      const rowHtml = kRooms.map(r => {
+        const a = (s.assignments || {})[r.id] || {};
+        const gvText = s.gtCount === 2
+          ? [a.gt1, a.gt2].filter(Boolean).join(" - ")
+          : (a.gt1 || "");
+        return `
+          <tr>
+            <td style="text-align:center;font-weight:bold;">${esc(r.phong)}</td>
+            <td style="text-align:center;font-weight:bold;">${esc(r.vitri)}</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td style="text-align:center;">${esc(gvText)}</td>
+            <td></td>
+          </tr>
+        `;
+      }).join("");
+
+      return `
+        <div class="minutes-page ${breakClass}">
+          <table style="width:100%; border-collapse:collapse; border:none;">
+            <tr><td colspan="7" style="border:none; font-weight:bold; font-size:15px;">${esc(state.meta.schoolName)}</td></tr>
+            <tr><td colspan="7" style="border:none; font-weight:bold; font-size:16px; text-align:center; padding:4px 0;">${esc(state.meta.examTitle)}</td></tr>
+            <tr>
+              <td colspan="5" style="border:none; font-weight:bold; font-size:14px; padding-left:40px;">MÔN : ${esc(s.subject)}</td>
+              <td colspan="2" style="border:none; font-weight:bold; font-size:14px;">KHỐI: ${esc(k)}</td>
+            </tr>
+            <tr>
+              <td colspan="2" style="border:none; font-weight:bold; font-size:14px; padding-left:40px;">NGÀY: ${esc(s.date)}</td>
+              <td colspan="3" style="border:none; font-weight:bold; font-size:14px; text-align:center;">BUỔI : ${esc(s.shift)}</td>
+              <td colspan="2" style="border:none; font-weight:bold; font-size:14px;">THỜI GIAN: ${esc(s.duration)}</td>
+            </tr>
+          </table>
+          <table class="minutes-table">
+            <thead>
+              <tr>
+                <th style="width:65px;">PHÒNG</th>
+                <th style="width:65px;">VỊ TRÍ</th>
+                <th style="width:65px;">SĨ SỐ</th>
+                <th style="width:70px;">SỐ BÀI</th>
+                <th style="width:80px;">HS VẮNG</th>
+                <th>GV COI THI</th>
+                <th style="width:130px;">KÝ NỘP</th>
+              </tr>
+            </thead>
+            <tbody>${rowHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }).join(forExcel ? "<br><br>" : "");
+  }
+
+  function openMinutesModal() {
+    document.getElementById("minutesPreview").innerHTML = buildMinutesHTML(false);
+    document.getElementById("minutesModal").classList.add("open");
+  }
+  function closeMinutesModal() {
+    document.getElementById("minutesModal").classList.remove("open");
+  }
+  function printMinutes() {
+    document.body.classList.add("printing-minutes");
+    window.print();
+    setTimeout(() => document.body.classList.remove("printing-minutes"), 300);
+  }
+  function exportMinutesExcel() {
+    const s = getSession();
+    const bodyHtml = buildMinutesHTML(true);
+    const excelDoc = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office"
+            xmlns:x="urn:schemas-microsoft-com:office:excel"
+            xmlns="http://www.w3.org/TR/REC-html40">
+      <head>
+        <meta charset="UTF-8">
+        <style>
+          body, table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
+          .minutes-table { border-collapse: collapse; width: 100%; }
+          .minutes-table th, .minutes-table td { border: 0.5pt solid #000; padding: 5px 8px; height: 24pt; }
+          .minutes-table th { font-weight: bold; text-align: center; }
+        </style>
+      </head>
+      <body>${bodyHtml}</body>
+      </html>`;
+    const blob = new Blob(["\uFEFF" + excelDoc], { type: "application/vnd.ms-excel;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `Bien_ban_ky_nop_bai_${(s.subject || "KT").replace(/\s+/g, "_")}.xls`;
+    a.click();
+  }
+
+  // --- TAB 3: GIÁM THỊ ---
+  function renderTeachers() {
+    document.getElementById("teacherBody").innerHTML = state.teachers.map((t, idx) => `
+      <tr>
+        <td class="center">${t.stt}</td>
+        <td>${esc(t.name)}</td>
+        <td class="center"><button class="btn btn-danger btn-sm" onclick="removeTeacher(${idx})">Xóa</button></td>
+      </tr>
+    `).join("");
+  }
+
+  function addBulkTeachers(replace) {
+    const lines = document.getElementById("bulkTeachers").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    if (!lines.length) return alert("Vui lòng nhập ít nhất 1 tên giáo viên!");
+    const list = replace ? [] : [...state.teachers];
+    const seen = new Set(list.map(t => normName(t.name)));
+    lines.forEach(line => {
+      // Hỗ trợ nếu copy kèm cột STT phía trước (cách nhau bằng Tab)
+      const parts = line.split("\t").map(x => x.trim()).filter(Boolean);
+      const name = (parts.length >= 2 && /^\d+$/.test(parts[0])) ? parts[1] : parts[0];
+      if (!name || normName(name) === "họ và tên gv" || seen.has(normName(name))) return;
+      seen.add(normName(name));
+      list.push({ id: "t" + Date.now() + Math.random(), stt: list.length + 1, name });
+    });
+    list.forEach((t, i) => t.stt = i + 1);
+    state.teachers = list;
+    document.getElementById("bulkTeachers").value = "";
+    saveState();
+    renderTeachers();
+  }
+
+  function removeTeacher(idx) {
+    state.teachers.splice(idx, 1);
+    state.teachers.forEach((t, i) => t.stt = i + 1);
+    saveState();
+    renderTeachers();
+  }
+  function clearAllTeachers() {
+    if (!confirm("Xóa toàn bộ danh sách giám thị?")) return;
+    state.teachers = [];
+    saveState();
+    renderTeachers();
+  }
+
+  // --- TAB 4: CON GIÁO VIÊN ---
+  function renderChildren() {
+    document.getElementById("childrenBody").innerHTML = state.children.map((c, idx) => `
+      <tr>
+        <td class="center">${idx + 1}</td>
+        <td>${esc(c.gvName)}</td>
+        <td class="center">${esc(c.khoi)}</td>
+        <td class="center">${esc(c.phongThuong)}</td>
+        <td class="center">${esc(c.phongTatc)}</td>
+        <td class="center"><button class="btn btn-danger btn-sm" onclick="removeChild(${idx})">Xóa</button></td>
+      </tr>
+    `).join("");
+  }
+
+  function addBulkChildren(replace) {
+    const lines = document.getElementById("bulkChildren").value.split(/\r?\n/).filter(l => l.trim());
+    if (!lines.length) return alert("Chưa có dữ liệu!");
+    const list = replace ? [] : [...state.children];
+    lines.forEach(line => {
+      const cols = line.split(/\t|,/).map(x => x.trim());
+      if (!cols[0] || normName(cols[0]).includes("họ và tên")) return;
+      list.push({
+        gvName: cols[0] || "",
+        khoi: cols[1] || "",
+        phongThuong: cols[2] || "",
+        phongTatc: cols[3] || ""
+      });
+    });
+    state.children = list;
+    document.getElementById("bulkChildren").value = "";
+    saveState();
+    renderChildren();
+  }
+
+  function addOneChild() {
+    const gvName = document.getElementById("cName").value.trim();
+    const khoi = document.getElementById("cKhoi").value.trim();
+    const phongThuong = document.getElementById("cNormal").value.trim();
+    const phongTatc = document.getElementById("cTatc").value.trim();
+    if (!gvName || !khoi) return alert("Vui lòng nhập Họ tên GV và Khối!");
+    state.children.push({ gvName, khoi, phongThuong, phongTatc });
+    document.getElementById("cName").value = "";
+    document.getElementById("cKhoi").value = "";
+    document.getElementById("cNormal").value = "";
+    document.getElementById("cTatc").value = "";
+    saveState();
+    renderChildren();
+  }
+
+  function removeChild(idx) {
+    state.children.splice(idx, 1);
+    saveState();
+    renderChildren();
+  }
+  function clearAllChildren() {
+    if (!confirm("Xóa toàn bộ danh sách con giáo viên?")) return;
+    state.children = [];
+    saveState();
+    renderChildren();
+  }
+
+  // --- TAB 5: PHÒNG THI ---
+  function renderRooms() {
+    document.getElementById("roomBody").innerHTML = state.rooms.map((r, idx) => `
+      <tr>
+        <td class="center">${idx + 1}</td>
+        <td class="center">${esc(r.khoi)}</td>
+        <td class="center">${esc(r.phong)}</td>
+        <td class="center">${esc(r.vitri)}</td>
+        <td class="center"><button class="btn btn-danger btn-sm" onclick="removeRoom(${idx})">Xóa</button></td>
+      </tr>
+    `).join("");
+  }
+
+  function addOneRoom() {
+    const khoi = document.getElementById("rKhoi").value.trim();
+    const phong = document.getElementById("rPhong").value.trim();
+    const vitri = document.getElementById("rVitri").value.trim();
+    if (!khoi || !phong || !vitri) return alert("Nhập đủ Khối, Phòng và Vị trí!");
+    state.rooms.push({ id: "r_" + khoi + "_" + phong + "_" + Date.now(), khoi, phong, vitri });
+    document.getElementById("rPhong").value = "";
+    document.getElementById("rVitri").value = "";
+    saveState();
+    renderRooms();
+  }
+
+  function removeRoom(idx) {
+    state.rooms.splice(idx, 1);
+    saveState();
+    renderRooms();
+  }
+
+  function resetDefaultRooms() {
+    if (!confirm("Khôi phục 80 phòng mặc định (Khối 6, 7, 8, 9)?")) return;
+    state.rooms = DEFAULT_ROOMS.map(r => ({ id: "r_" + r.khoi + "_" + r.phong, ...r }));
+    saveState();
+    renderRooms();
+  }
+
+  // --- SAO LƯU ---
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "sao_luu_coi_thi.json";
+    a.click();
+  }
+  function importBackup(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const imp = JSON.parse(ev.target.result);
+        state = { ...state, ...imp };
+        saveState();
+        initUI();
+        alert("Đã nhập dữ liệu thành công!");
+      } catch (err) { alert("File sao lưu không hợp lệ!"); }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  }
+
+  function initUI() {
+    saveState();
+    renderTeachers();
+    renderChildren();
+    renderRooms();
+    renderSessionUI();
+  }
+
+  loadState();
+  initUI();
+</script>
+</body>
+</html>
